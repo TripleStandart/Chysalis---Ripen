@@ -30,7 +30,7 @@ final class MaterialFaces {
     static Mesh of(BlockState material, BlockAndTintGetter view, BlockPos pos) {
         Mesh m = CACHE.get(material);
         if (m != null) return m;
-        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockModelSet().get(material);
+        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(material);
         MutableMesh mesh = Renderer.get().mutableMesh();
         // Fixed seed: one variant per material (random top rotations would not line up with the slope anyway).
         model.emitQuads(mesh.emitter(), view, pos, material, RandomSource.create(42L), d -> false);

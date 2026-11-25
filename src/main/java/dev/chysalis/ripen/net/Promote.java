@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -47,6 +48,7 @@ public final class Promote {
         if (!level.mayInteract(player, pos) || !player.mayBuild()) return;
         BlockState st = level.getBlockState(pos);
         if (!(st.getBlock() instanceof RipenedBlock r)) return;
-        ChysalisCompat.promote(player, level, pos, r.materialState(), RipenedBlock.corners(st));
+        if (ChysalisCompat.promote(player, level, pos, r.materialState(), RipenedBlock.corners(st)))
+            player.sendSystemMessage(Component.translatable("ripen.message.loosened"), true);
     }
 }

@@ -9,7 +9,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -30,8 +29,7 @@ public final class RipenClient implements ClientModInitializer {
             BlockState st = client.level.getBlockState(bhr.getBlockPos());
             if (!(st.getBlock() instanceof RipenedBlock) || !Promote.isChysalisTool(player.getMainHandItem())) return false;
             if (clickCount > 0 && ClientPlayNetworking.canSend(PromotePayload.TYPE)) {
-                ClientPlayNetworking.send(new PromotePayload(bhr.getBlockPos()));
-                player.displayClientMessage(Component.translatable("ripen.message.loosened"), true);
+                ClientPlayNetworking.send(new PromotePayload(bhr.getBlockPos())); // the server answers with a hint
             }
             return true;
         });
