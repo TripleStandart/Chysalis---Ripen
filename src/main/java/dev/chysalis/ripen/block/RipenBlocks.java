@@ -1,0 +1,112 @@
+package dev.chysalis.ripen.block;
+
+import dev.chysalis.ripen.Ripen;
+import dev.chysalis.ripen.config.RipenConfig;
+import dev.chysalis.ripen.core.Shape;
+import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * One {@link RipenedBlock} per terrain material, registered at start-up. Vanilla materials are
+ * {@code ripen:<path>} (e.g. {@code ripen:grass_block}), modded ones {@code ripen:<namespace>/<path>}.
+ */
+public final class RipenBlocks {
+    /** Natural ground that ripens by default. Ids that don't exist in this version are skipped. */
+    public static final List<String> VANILLA = List.of(
+            "grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mycelium", "mud",
+            "moss_block", "pale_moss_block",
+            "sand", "red_sand", "gravel", "clay", "snow_block",
+            "stone", "deepslate", "andesite", "diorite", "granite", "tuff", "calcite", "dripstone_block",
+            "sandstone", "red_sandstone",
+            "terracotta", "white_terracotta", "orange_terracotta", "magenta_terracotta", "light_blue_terracotta",
+            "yellow_terracotta", "lime_terracotta", "pink_terracotta", "gray_terracotta", "light_gray_terracotta",
+            "cyan_terracotta", "purple_terracotta", "blue_terracotta", "brown_terracotta", "green_terracotta",
+            "red_terracotta", "black_terracotta",
+            "netherrack", "soul_soil", "end_stone");
+
+    private static final Map<Block, RipenedBlock> BY_MATERIAL = new ConcurrentHashMap<>();
+    private static final Set<Identifier> WANTED_MODDED = Collections.newSetFromMap(new ConcurrentHashMap<>());
+
+    private RipenBlocks() {}
+
+    public static void init() {
+        RipenConfig cfg = RipenConfig.get();
+        Set<String> disabled = new HashSet<>();
+        for (String s : cfg.disabled_materials) {
+            Identifier id = Identifier.tryParse(s);
+            if (id != null) disabled.add(id.toString());
+        }
+        for (String path : VANILLA) {
+            Identifier id = Identifier.withDefaultNamespace(path);
+            if (disabled.contains(id.toString())) continue;
+            BuiltInRegistries.BLOCK.getOptional(id).ifPresent(b -> register(id, b));
+        }
+        for (String s : cfg.extra_materials) {
+            Identifier id = Identifier.tryParse(s);
+            if (id == null || id.getNamespace().equals(Ripen.MOD_ID)) continue;
+            var existing = BuiltInRegistries.BLOCK.getOptional(id);
+            if (existing.isPresent()) register(id, existing.get());
+            else WANTED_MODDED.add(id);
+        }
+        // Mods that load after Ripen: register their ripened block as soon as theirs appears.
+        if (!WANTED_MODDED.isEmpty()) {
+            RegistryEntryAddedCallback.event(BuiltInRegistries.BLOCK).register((rawId, id, block) -> {
+                if (WANTED_MODDED.remove(id)) register(id, block);
+            });
+        }
+    }
+
+    private static void register(Identifier materialId, Block material) {
+        if (material == Blocks.AIR || material instanceof RipenedBlock || BY_MATERIAL.containsKey(material)) return;
+        if (material.defaultBlockState().hasBlockEntity()) {
+            Ripen.LOG.warn("Ripen: {} has a block entity and can't ripen", materialId);
+            return;
+        }
+        String path = materialId.getNamespace().equals("minecraft")
+                ? materialId.getPath() : materialId.getNamespace() + "/" + materialId.getPath();
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Ripen.id(path));
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.ofFullCopy(material)
+                .setId(key)
+                .overrideLootTable(material.getLootTable())
+                .overrideDescription(material.getDescriptionId());
+        RipenedBlock block = Registry.register(BuiltInRegistries.BLOCK, key, new RipenedBlock(material, props));
+        BY_MATERIAL.put(material, block);
+    }
+
+    /** The ripened block of a material, or null if the material doesn't ripen. */
+    public static RipenedBlock forMaterial(Block material) {
+        return BY_MATERIAL.get(material);
+    }
+
+    public static Collection<RipenedBlock> all() {
+        return Collections.unmodifiableCollection(BY_MATERIAL.values());
+    }
+
+    public static int count() {
+        return BY_MATERIAL.size();
+    }
+
+    /** The state for a material, shape and downhill facing ({@link dev.chysalis.ripen.core.Facing}), or null. */
+    public static BlockState stateFor(Block material, Shape shape, int facing) {
+        RipenedBlock b = forMaterial(material);
+        if (b == null) return null;
+        return b.defaultBlockState().setValue(RipenedBlock.SHAPE, RipenShape.of(shape))
+                .setValue(RipenedBlock.FACING, RipenedBlock.direction(facing));
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "ripen",
+  "version": "${version}",
+  "name": "Chysalis - Ripen",
+  "description": "Softens freshly generated terrain with Chysalis shapes: one-block steps become slopes and rounded corners. Runs after vanilla and every other world-gen mod, never touches structures, and stores ripened ground as plain block states (no block entities).",
+  "authors": [
+    "flopside"
+  ],
+  "contributors": [
+    "Claude (Anthropic)"
+  ],
+  "contact": {
+    "sources": "https://github.com/TripleStandart/Chysalis---Ripen"
+  },
+  "license": "MIT",
+  "icon": "assets/ripen/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.chysalis.ripen.Ripen"
+    ],
+    "client": [
+      "dev.chysalis.ripen.client.RipenClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "recommends": {
+    "chysalis": ">=0.3.0",
+    "propagate": ">=0.1.4"
+  },
+  "mixins": [
+    "ripen.mixins.json"
+  ]
+}

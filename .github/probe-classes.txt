@@ -1,0 +1,18 @@
+# Signatures Ripen relies on (printed by the "API probe" workflow)
+net.minecraft.world.level.chunk.status.ChunkStatusTasks
+net.minecraft.world.level.chunk.status.WorldGenContext
+net.minecraft.server.level.GenerationChunkHolder
+net.minecraft.world.level.chunk.ChunkAccess
+net.minecraft.world.level.chunk.ProtoChunk
+net.minecraft.world.level.StructureManager
+net.minecraft.world.level.levelgen.structure.BoundingBox
+net.minecraft.world.level.block.state.BlockBehaviour$Properties
+net.minecraft.world.level.block.state.BlockBehaviour
+net.minecraft.client.resources.model.ModelManager
+net.minecraft.client.renderer.block.BlockModelShaper
+net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadView
+net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView
+net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh
+net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh
+net.fabricmc.fabric.api.client.renderer.v1.Renderer
+grep:BlockModelShaper|BlockStateModelSet

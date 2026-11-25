@@ -1,0 +1,107 @@
+# Chysalis - Ripen: status (v0.1.0, 2026-11-25)
+
+World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
+Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
+`compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## Name
+**Ripen**: the physalis fruit grows inside its lantern first and ripens afterwards. The world grows first
+(vanilla + other world-gen mods), then Ripen ripens it. Alternatives considered: Burgeon, Calyx.
+Ideas for the planned add-ons: trees "Burgeon" or "Tendril", structures "Graft" or "Calyx".
+
+## Design decisions
+- **Order / compatibility:** no generator, biome source, noise or feature is replaced. Two hooks in
+  `ChunkStatusTasks` (mixin `ChunkStatusTasksMixin`):
+  1. FEATURES (`@WrapOperation` around `ChunkGenerator#applyBiomeDecoration`): after the chunk's own
+     features, structure piece boxes reaching into the chunk (+ margin) are stored on the chunk (persistent
+     Fabric attachment `ripen:guards`, removed after ripening). Structure starts are reachable only here.
+  2. LIGHT (HEAD): all 8 neighbours have finished FEATURES (vanilla's requirement for lighting) and features
+     write at most one chunk far, so the chunk's blocks are final. Ripen scans, plans and writes into this
+     chunk only (ProtoChunk#setBlockState, before lighting: no relight later).
+- **Seamless borders without locks:** the planner decides a cell from a fixed window of columns (pad
+  `4*run-1` columns into the neighbours, i.e. 18x18 / 30x30 / 46x46 for run 1 / 2 / 4). A ripened block
+  reads as the same height as its material, so it doesn't matter whether a neighbour ripened first.
+  Neighbours are only read (PalettedContainer reads are lock-free); writes only go to the own chunk,
+  which nothing else writes at that stage.
+- **Rule:** each corner = lowest top of the 4 columns sharing it, clamped to one block below the cell.
+  1 low corner = `corner_in`, 2 adjacent = `slope`, 3 = `corner_out`; 2 opposite (saddle) or 4 (lone bump)
+  stay full. `slope_length` 2/4 stretches straight 1:1 slopes with flat backs into `gentle_low/high` or
+  `shallow_1..4` (every block of the run and its side neighbours must match; a back block wanted by two
+  slopes keeps both 1:1). Run ends and corners stay 1:1 (small visible step there, by design for now).
+- **Storage = block states, not block entities:** one `RipenedBlock` per material (`ripen:<path>`, modded
+  `ripen:<ns>/<path>`), properties `shape` (9) x `facing` (downhill, 4) = 36 states. No BE, no NBT, no extra
+  network data, native palette compression. Copies material properties (`ofFullCopy`), loot table and name;
+  generated tags put it into the material's mineable / dirt / sand / terracotta / base_stone tags.
+  Alternative considered and rejected: keep vanilla blocks and store the shape in a per-section attachment
+  (survives uninstalling, maximal tag compat) - needs position-dependent mixins on collision / outline /
+  rendering of every terrain block (hot paths) and attachment sync. Price of the chosen design: removing
+  Ripen turns ripened blocks into air -> `/ripen restore` first.
+- **Bits on demand:** a ripened block becomes a Chysalis chiseled block (stepped version of the same
+  shape, `ChysalisApi.writeBits`) on the first click with any `chysalis:` item: left click via client
+  `ClientPreAttackCallback` in a phase before Chysalis' + `PromotePayload`, right click via `UseBlockCallback`.
+  Reach 8, `mayInteract`, `mayBuild` checked on the server. Ripened blocks are in `#chysalis:not_chiselable`.
+- **Structures:** ground under / around every structure piece (+`structure_margin`, default 2) stays full
+  (vanilla structures need full blocks). Structure tags (both empty): `#ripen:ripens_around` = made for
+  ripened ground, only the ground right under the pieces stays full (flat floors for doors, beds, Unfurl
+  pieces), no margin; `#ripen:ripens_under` = no guard. `RipenApi.registerGuard` reserves ground.
+- **Ready for structures with Unfurl pieces / chiseled blocks:** anything with collision (or anything not in
+  the plant tags) on a ground block keeps that block full, and neighbours never slope towards it, so such
+  things can be placed before (vanilla structure pipeline, `#ripen:ripens_around`) or after ripening.
+  `RipenEvents.CHUNK_FINISHED` fires for every newly generated chunk in every dimension, after Ripen's pass
+  and before lighting: the planned structure / tree add-ons place blocks and block entities (Unfurl pieces,
+  chiseled blocks) into the ProtoChunk there (own chunk only, no chunk loading).
+- **Plants:** `auto` = with Propagate keep `#ripen:rests_on_slope` (Propagate lowers them), without it
+  remove `#ripen:clear_on_slope` (short grass, fern, ...) and keep blocks under anything else full.
+  Trees (logs) count as obstacles (neighbours don't slope towards a trunk), leaves are looked through.
+- **Fluids:** a fluid surface counts as that column's height, so nothing slopes towards water at its level.
+- **Rendering:** `RipenModel` (WrapperBlockStateModel) over the material's own block model (blockstate file
+  points at `minecraft:block/<material>`, so particles are right and a failing mesher falls back to a full
+  block). `RipenMesher` emits ~6 quads from the material's faces captured once per material as a Fabric
+  mesh (`MaterialFaces`: copyFrom keeps sprite, tint, layer). Top projected from above, sides mapped so the
+  texture's top row follows the sloped edge (grass fringe along the slope), culled against full neighbours.
+- **Collision:** 4x4 columns per block at the surface height of each column centre (steps <= 4/16).
+  Occlusion shape = collision shape (the block below's top face is culled). Not randomly ticking
+  (grass on slopes doesn't spread or die). `isPathfindable = false` like stairs (mobs walk on top).
+
+## Verified
+- Core (`dev.chysalis.ripen.core`: Shape, Corners, Planner, Geometry): 20 unit tests pass locally
+  (plain javac + a JUnit stub; CI runs them with JUnit): plateau slopes / corners, inner corners, saddles and
+  bumps stay, cliffs only rounded when asked, unknown columns count as high, gentle and shallow runs and
+  their ends, narrow ridges, continuity of shared corners on random hills, same decision from shifted
+  windows (chunk borders), corner shapes equal Chysalis' `min/max(a, c)`, outward winding of every face,
+  triangulation, voxel counts.
+- Minecraft code: **written and syntax-checked, not compiled** (no Fabric Maven access here).
+
+## First compile: API names that may have shifted in 26.3
+1. `ChunkStatusTasks.generateFeatures` / `light` names and parameters (`WorldGenContext`, `ChunkStep`,
+   `StaticCache2D<GenerationChunkHolder>`, `ChunkAccess`), and the `applyBiomeDecoration` descriptor.
+2. `GenerationChunkHolder#getLatestChunk()`.
+3. `ChunkAccess#setBlockState(BlockPos, BlockState, int flags)`; `ChunkAccess#getHeight` (assumed to return
+   the top block's y), `getMinY()`, `getAllReferences()`.
+4. `BlockBehaviour.Properties#setId / overrideLootTable(Optional) / overrideDescription`, `Block#getLootTable()`.
+5. `BlockBehaviour#getOcclusionShape(BlockState)`, `useShapeForLightOcclusion`, `isRandomlyTicking`, `isPathfindable`.
+6. Client: `ModelManager#getBlockModelShaper().getBlockModel(state)`; Fabric `Renderer.get().mutableMesh()`,
+   `MutableMesh#emitter/immutableCopy`, `Mesh#forEach`, `QuadView#u/v/nominalFace`, `MutableQuadView#copyFrom/pos/uv/cullFace`.
+7. `BoundingBox.CODEC`, `BoundingBox#intersects(int,int,int,int)`, `inflatedBy`, `Registry#wrapAsHolder`.
+8. `Player#displayClientMessage`, `Level#mayInteract`, `LevelChunkSection#maybeHas`.
+`.github/probe-classes.txt` lists these for the API probe workflow.
+
+## Tests on CI (to run)
+Server game tests: plateau ripens (slope facing, outer corner, full middle, ground below untouched,
+half height in the middle), second pass changes nothing, restore, flower keeps the block full.
+Client game test: screenshots of natural terrain at spawn (real world-gen hook) and a hand-built test hill
+(grass, sand, stone tiers with a notch) after `/ripen area`.
+
+## Known gaps / next
+- Small steps where a 1:2 / 1:4 run ends beside a 1:1 slope (transition shapes would fix it).
+- Only the top surface ripens (caves, overhang floors and cliff faces stay vanilla).
+- Ripened grass doesn't spread / turn to dirt; no snow layers form on slopes; no mob spawns on slopes
+  (top face isn't sturdy). Bone meal on ripened grass does nothing.
+- Not waterloggable (beach slopes into water stay full at water level).
+- Modded `extra_materials` have no blockstate file (missing-model warning; drawing still works) and no
+  generated tags (add them with a data pack).
+- Chunk-pipeline mods (C2ME etc.) may skip the LIGHT hook; `/ripen area` is the fallback.
+- Chysalis API wish (0.3.6): a voxel-source hook so Chysalis reads ripened blocks as partial blocks directly
+  (no "loosen" click), and `emitShape` in `ChysalisRender` to share the shaped-block mesher.
+- Planned add-ons: tree growth on slopes (use `RipenApi.surfaceY` / `CHUNK_RIPENED`), structures for
+  chiseled ground with Unfurl pieces (`#ripen:ripens_around`, `CHUNK_FINISHED`, `registerGuard`).

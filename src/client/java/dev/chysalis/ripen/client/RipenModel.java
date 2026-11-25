@@ -1,0 +1,51 @@
+package dev.chysalis.ripen.client;
+
+import dev.chysalis.ripen.Ripen;
+import dev.chysalis.ripen.block.RipenedBlock;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier;
+import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.function.Predicate;
+
+/**
+ * Terrain-mesh model of every ripened block. The blockstate file points at the material's own block
+ * model (right particles, and a safe fallback: if meshing fails the block simply shows as a full block);
+ * this wrapper replaces its quads with the sloped mesh built from the material's own faces.
+ */
+public final class RipenModel extends WrapperBlockStateModel {
+    private static volatile boolean warned;
+
+    private RipenModel(BlockStateModel wrapped) {
+        super(wrapped);
+    }
+
+    public static void register() {
+        ModelLoadingPlugin.register(ctx -> {
+            MaterialFaces.clear(); // runs on every resource reload
+            ctx.modifyBlockModelAfterBake().register(ModelModifier.WRAP_PHASE,
+                    (model, context) -> context.state().getBlock() instanceof RipenedBlock ? new RipenModel(model) : model);
+        });
+    }
+
+    @Override
+    public void emitQuads(QuadEmitter emitter, BlockAndTintGetter view, BlockPos pos, BlockState state,
+                          RandomSource random, Predicate<Direction> cullTest) {
+        try {
+            RipenMesher.emit(emitter, view, pos, state, cullTest);
+        } catch (Throwable t) {
+            if (!warned) {
+                warned = true;
+                Ripen.LOG.error("Ripen: could not mesh the ripened block at {}; drawing it as a full block", pos, t);
+            }
+            super.emitQuads(emitter, view, pos, state, random, cullTest);
+        }
+    }
+}

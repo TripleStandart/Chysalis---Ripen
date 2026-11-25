@@ -1,0 +1,43 @@
+package dev.chysalis.ripen.test;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+/**
+ * Screenshots: (1) a hand-built test hill of several materials ripened with /ripen area, close up;
+ * (2) naturally generated terrain around spawn, which went through the real world-gen hook.
+ */
+public class RipenClientGameTest implements FabricClientGameTest {
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        try (TestSingleplayerContext sp = context.worldBuilder().create()) {
+            TestServerContext s = sp.getServer();
+            s.runCommand("gamemode creative @a");
+            s.runCommand("time set 6000");
+            s.runCommand("weather clear");
+
+            // natural terrain first (spawn area was generated with Ripen's world-gen pass)
+            s.runCommand("tp @p ~ ~12 ~ 30 35");
+            context.waitTicks(240);
+            context.takeScreenshot("ripen_natural_spawn");
+
+            // test hill high in the sky so nothing natural is in the way
+            s.runCommand("fill 0 200 0 24 200 24 minecraft:dirt");
+            s.runCommand("fill 0 201 0 24 220 24 minecraft:air");
+            s.runCommand("fill 0 201 0 24 201 24 minecraft:grass_block");
+            s.runCommand("fill 4 202 4 20 202 20 minecraft:grass_block");
+            s.runCommand("fill 8 203 8 16 203 16 minecraft:sand");
+            s.runCommand("fill 11 204 11 13 204 13 minecraft:stone");
+            s.runCommand("setblock 6 202 12 minecraft:air"); // a notch for inner corners
+            s.runCommand("ripen area 2");
+            s.runCommand("tp @p 12 208 -6 0 30");
+            context.waitTicks(100);
+            context.takeScreenshot("ripen_test_hill");
+            s.runCommand("tp @p 2.5 204 2.5 -45 40");
+            context.waitTicks(60);
+            context.takeScreenshot("ripen_test_hill_corner");
+        }
+    }
+}

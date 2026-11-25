@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:stone",
+      "required": false
+    },
+    {
+      "id": "ripen:deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:andesite",
+      "required": false
+    },
+    {
+      "id": "ripen:diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:granite",
+      "required": false
+    },
+    {
+      "id": "ripen:tuff",
+      "required": false
+    }
+  ]
+}

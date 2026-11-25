@@ -1,0 +1,121 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:stone",
+      "required": false
+    },
+    {
+      "id": "ripen:deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:andesite",
+      "required": false
+    },
+    {
+      "id": "ripen:diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:granite",
+      "required": false
+    },
+    {
+      "id": "ripen:tuff",
+      "required": false
+    },
+    {
+      "id": "ripen:calcite",
+      "required": false
+    },
+    {
+      "id": "ripen:dripstone_block",
+      "required": false
+    },
+    {
+      "id": "ripen:sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:red_sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:netherrack",
+      "required": false
+    },
+    {
+      "id": "ripen:end_stone",
+      "required": false
+    },
+    {
+      "id": "ripen:terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:white_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:orange_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:magenta_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:light_blue_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:yellow_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:lime_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:pink_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:gray_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:light_gray_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:cyan_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:purple_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:blue_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:brown_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:green_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:red_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:black_terracotta",
+      "required": false
+    }
+  ]
+}

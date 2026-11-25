@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:sand",
+      "required": false
+    },
+    {
+      "id": "ripen:red_sand",
+      "required": false
+    }
+  ]
+}

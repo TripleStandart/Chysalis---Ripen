@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "ripen-gametest",
+  "version": "1.0.0",
+  "name": "Ripen game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.chysalis.ripen.test.RipenGameTest"
+    ],
+    "fabric-client-gametest": [
+      "dev.chysalis.ripen.test.RipenClientGameTest"
+    ]
+  },
+  "depends": {
+    "ripen": "*"
+  }
+}

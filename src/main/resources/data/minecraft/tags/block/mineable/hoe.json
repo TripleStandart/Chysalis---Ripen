@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:moss_block",
+      "required": false
+    },
+    {
+      "id": "ripen:pale_moss_block",
+      "required": false
+    }
+  ]
+}

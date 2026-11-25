@@ -1,0 +1,104 @@
+package dev.chysalis.ripen.test;
+
+import dev.chysalis.ripen.api.RipenApi;
+import dev.chysalis.ripen.block.RipenBlocks;
+import dev.chysalis.ripen.block.RipenedBlock;
+import dev.chysalis.ripen.gen.RipenPass;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Ripening on a headless server: a 4x4 grass plateau one block above a grass floor must get slopes on
+ * its edges, outer corners on its corners, a full middle, and nothing below it may change.
+ */
+public class RipenGameTest {
+
+    private static void check(GameTestHelper h, boolean ok, String msg) {
+        if (!ok) throw h.assertionException(Component.literal(msg));
+    }
+
+    private static void ripenAround(GameTestHelper h, BlockPos rel) {
+        ServerLevel level = h.getLevel();
+        BlockPos abs = h.absolutePos(rel);
+        Set<Long> done = new HashSet<>();
+        for (int dz = -8; dz <= 8; dz += 8)
+            for (int dx = -8; dx <= 8; dx += 8) {
+                int cx = (abs.getX() + dx) >> 4, cz = (abs.getZ() + dz) >> 4;
+                if (!done.add(((long) cx << 32) ^ (cz & 0xffffffffL))) continue;
+                LevelChunk c = level.getChunkSource().getChunkNow(cx, cz);
+                if (c != null) RipenPass.ripenLoaded(level, c);
+            }
+    }
+
+    private static void build(GameTestHelper h) {
+        for (int x = 0; x < 8; x++)
+            for (int z = 0; z < 8; z++) {
+                h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                for (int y = 2; y < 6; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+            }
+        for (int x = 2; x <= 5; x++)
+            for (int z = 2; z <= 5; z++) h.setBlock(new BlockPos(x, 2, z), Blocks.GRASS_BLOCK.defaultBlockState());
+    }
+
+    @GameTest
+    public void plateauRipens(GameTestHelper h) {
+        check(h, RipenBlocks.forMaterial(Blocks.GRASS_BLOCK) != null, "grass must have a ripened block");
+        build(h);
+        ripenAround(h, new BlockPos(4, 2, 4));
+
+        BlockState north = h.getBlockState(new BlockPos(3, 2, 2));
+        BlockState corner = h.getBlockState(new BlockPos(2, 2, 2));
+        BlockState middle = h.getBlockState(new BlockPos(3, 2, 3));
+        check(h, north.getBlock() instanceof RipenedBlock, "north edge should ripen, is " + north);
+        check(h, "slope".equals(RipenApi.shape(north)), "north edge should be a slope, is " + RipenApi.shape(north));
+        // the plateau's -Z edge runs downhill to the north (tests are not rotated)
+        check(h, north.getValue(RipenedBlock.FACING) == Direction.NORTH, "slope should face north, is " + north);
+        check(h, "corner_out".equals(RipenApi.shape(corner)), "corner should be an outer corner, is " + RipenApi.shape(corner));
+        check(h, middle.is(Blocks.GRASS_BLOCK), "middle should stay full, is " + middle);
+        check(h, h.getBlockState(new BlockPos(3, 1, 3)).is(Blocks.GRASS_BLOCK), "ground below must not change");
+        check(h, RipenApi.material(north).is(Blocks.GRASS_BLOCK), "material should be grass");
+        // walkable: the collision top at the uphill side is near 1, at the downhill side near 0
+        double top = RipenApi.surfaceY(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2)), 0.5, 0.5) - h.absolutePos(new BlockPos(3, 2, 2)).getY();
+        check(h, Math.abs(top - 0.5) < 1e-3, "slope should be half high in the middle, is " + top);
+        h.succeed();
+    }
+
+    @GameTest
+    public void ripeningTwiceChangesNothing(GameTestHelper h) {
+        build(h);
+        ripenAround(h, new BlockPos(4, 2, 4));
+        BlockState a = h.getBlockState(new BlockPos(3, 2, 2));
+        ripenAround(h, new BlockPos(4, 2, 4));
+        check(h, h.getBlockState(new BlockPos(3, 2, 2)) == a, "second pass must not change the result");
+        h.succeed();
+    }
+
+    @GameTest
+    public void restoreGivesFullBlocksBack(GameTestHelper h) {
+        build(h);
+        ripenAround(h, new BlockPos(4, 2, 4));
+        check(h, RipenApi.restore(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2))), "restore should work");
+        check(h, h.getBlockState(new BlockPos(3, 2, 2)).is(Blocks.GRASS_BLOCK), "restored block should be grass");
+        h.succeed();
+    }
+
+    @GameTest
+    public void plantsOnTopKeepTheBlockFull(GameTestHelper h) {
+        build(h);
+        h.setBlock(new BlockPos(3, 3, 2), Blocks.POPPY.defaultBlockState());
+        ripenAround(h, new BlockPos(4, 2, 4));
+        check(h, h.getBlockState(new BlockPos(3, 2, 2)).is(Blocks.GRASS_BLOCK), "block under a flower stays full (no Propagate)");
+        check(h, h.getBlockState(new BlockPos(3, 3, 2)).is(Blocks.POPPY), "flower stays");
+        h.succeed();
+    }
+}

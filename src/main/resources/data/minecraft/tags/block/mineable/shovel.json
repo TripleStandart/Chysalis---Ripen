@@ -1,0 +1,57 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:grass_block",
+      "required": false
+    },
+    {
+      "id": "ripen:dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:coarse_dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:rooted_dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:podzol",
+      "required": false
+    },
+    {
+      "id": "ripen:mycelium",
+      "required": false
+    },
+    {
+      "id": "ripen:mud",
+      "required": false
+    },
+    {
+      "id": "ripen:sand",
+      "required": false
+    },
+    {
+      "id": "ripen:red_sand",
+      "required": false
+    },
+    {
+      "id": "ripen:gravel",
+      "required": false
+    },
+    {
+      "id": "ripen:clay",
+      "required": false
+    },
+    {
+      "id": "ripen:snow_block",
+      "required": false
+    },
+    {
+      "id": "ripen:soul_soil",
+      "required": false
+    }
+  ]
+}

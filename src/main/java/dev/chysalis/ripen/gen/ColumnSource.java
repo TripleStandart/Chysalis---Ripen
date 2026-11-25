@@ -1,0 +1,76 @@
+package dev.chysalis.ripen.gen;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Read access to blocks around a chunk: a 3x3 block of chunks (world generation) or a live level. */
+public interface ColumnSource {
+    /** Marker from {@link #top}: the column can't be read. */
+    int UNKNOWN = Integer.MIN_VALUE;
+
+    /** One above the highest non-air block of the column, or {@link #UNKNOWN}. */
+    int top(int x, int z);
+
+    BlockState get(int x, int y, int z);
+
+    int minY();
+
+    /** The chunk and its 8 neighbours during generation (index (dz + 1) * 3 + dx + 1; null = missing). */
+    static ColumnSource of(ChunkAccess[] around, ChunkPos center) {
+        return new ColumnSource() {
+            private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            private final int cx = center.getMinBlockX() >> 4, cz = center.getMinBlockZ() >> 4;
+
+            private ChunkAccess chunk(int x, int z) {
+                int dx = (x >> 4) - cx, dz = (z >> 4) - cz;
+                if (dx < -1 || dx > 1 || dz < -1 || dz > 1) return null;
+                return around[(dz + 1) * 3 + dx + 1];
+            }
+
+            @Override
+            public int top(int x, int z) {
+                ChunkAccess c = chunk(x, z);
+                return c == null ? UNKNOWN : c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1;
+            }
+
+            @Override
+            public BlockState get(int x, int y, int z) {
+                ChunkAccess c = chunk(x, z);
+                return c == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : c.getBlockState(pos.set(x, y, z));
+            }
+
+            @Override
+            public int minY() {
+                return around[4].getMinY();
+            }
+        };
+    }
+
+    /** A live level (commands); only chunks that are loaded count. */
+    static ColumnSource of(Level level) {
+        return new ColumnSource() {
+            private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+            @Override
+            public int top(int x, int z) {
+                LevelChunk c = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+                return c == null ? UNKNOWN : c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1;
+            }
+
+            @Override
+            public BlockState get(int x, int y, int z) {
+                return level.getBlockState(pos.set(x, y, z));
+            }
+
+            @Override
+            public int minY() {
+                return level.getMinY();
+            }
+        };
+    }
+}

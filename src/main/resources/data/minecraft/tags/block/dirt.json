@@ -1,0 +1,37 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:grass_block",
+      "required": false
+    },
+    {
+      "id": "ripen:dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:coarse_dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:rooted_dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:podzol",
+      "required": false
+    },
+    {
+      "id": "ripen:mycelium",
+      "required": false
+    },
+    {
+      "id": "ripen:mud",
+      "required": false
+    },
+    {
+      "id": "ripen:moss_block",
+      "required": false
+    }
+  ]
+}
