@@ -32,7 +32,7 @@ public class RipenClientGameTest implements FabricClientGameTest {
             s.runCommand("fill 11 204 11 13 204 13 minecraft:stone");
             s.runCommand("setblock 6 202 12 minecraft:air"); // a notch for inner corners
             s.runCommand("ripen area 2");
-            s.runCommand("tp @p 12 208 -6 0 30");
+            s.runCommand("tp @p -5 207 -5 -45 30");
             context.waitTicks(100);
             context.takeScreenshot("ripen_test_hill");
             s.runCommand("tp @p 2.5 204 2.5 -45 40");

@@ -30,6 +30,7 @@ public final class RipenModel extends WrapperBlockStateModel {
     public static void register() {
         ModelLoadingPlugin.register(ctx -> {
             MaterialFaces.clear(); // runs on every resource reload
+            Tints.register();
             ctx.modifyBlockModelAfterBake().register(ModelModifier.WRAP_PHASE,
                     (model, context) -> context.state().getBlock() instanceof RipenedBlock ? new RipenModel(model) : model);
         });
