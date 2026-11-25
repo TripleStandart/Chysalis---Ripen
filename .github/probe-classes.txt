@@ -18,3 +18,7 @@ net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh
 net.fabricmc.fabric.api.client.renderer.v1.Renderer
 grep:BlockModelShaper|BlockStateModelSet
 net.minecraft.client.renderer.block.BlockStateModelSet
+net.minecraft.client.color.block.BlockColors
+net.minecraft.client.color.block.BlockColor
+net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry
+grep:BlockTint|ColorProvider|color/block/
