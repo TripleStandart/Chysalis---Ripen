@@ -1,4 +1,4 @@
-# Chysalis - Ripen: status (v0.1.0, 2026-11-25)
+# Chysalis - Ripen: status (v0.1.1, 2026-11-25)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
@@ -70,9 +70,21 @@ Ideas for the planned add-ons: trees "Burgeon" or "Tendril", structures "Graft" 
   their ends, narrow ridges, continuity of shared corners on random hills, same decision from shifted
   windows (chunk borders), corner shapes equal Chysalis' `min/max(a, c)`, outward winding of every face,
   triangulation, voxel counts.
-- Minecraft code: **written and syntax-checked, not compiled** (no Fabric Maven access here).
+- Minecraft code: **compiles on CI** against 26.3 + Fabric API 0.163, mixins apply, 5 server game tests pass
+  (plateau slopes / outer corner / full middle / ground untouched / half height in the middle, second pass
+  changes nothing, restore, flower keeps the block full). Client game test screenshots: ripened grass slopes
+  are tinted and continuous with flat grass. The client test world is superflat, so the "natural terrain"
+  screenshot shows no hills; the real world-gen hook still needs a look in a normal world.
+- Releases: v0.1.0 (grass slopes untinted), v0.1.1 (tint fix).
 
-## First compile: API names that may have shifted in 26.3
+## 26.3 API notes (found on the first CI builds)
+- `StructureManager#startsForStructure` takes (int, int, ...) now; Ripen uses `fillStartsForStructure(structure, refs, consumer)`.
+- Block state models: `ModelManager#getBlockStateModelSet().get(state)` (`getBlockModelSet()` returns the new `BlockModel`).
+- Tints are looked up by the drawn block: `BlockColors#register(getTintSources(material), ripenedBlock)` at each model reload (`client/Tints`).
+- `LocalPlayer#displayClientMessage` is gone; the "loosened" hint comes from the server (`sendSystemMessage(.., true)`).
+- Game test areas have a roof: `RipenPass.ripenLoaded(level, chunk, maxY)` searches ground below a given y.
+
+## Original risk list (all compiled fine except the ones above)
 1. `ChunkStatusTasks.generateFeatures` / `light` names and parameters (`WorldGenContext`, `ChunkStep`,
    `StaticCache2D<GenerationChunkHolder>`, `ChunkAccess`), and the `applyBiomeDecoration` descriptor.
 2. `GenerationChunkHolder#getLatestChunk()`.
