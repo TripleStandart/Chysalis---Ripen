@@ -11,7 +11,6 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +28,6 @@ import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -238,17 +236,17 @@ public final class RipenPass {
         ChunkPos cp = chunk.getPos();
         int minX = cp.getMinBlockX() - margin, minZ = cp.getMinBlockZ() - margin;
         int maxX = cp.getMaxBlockX() + margin, maxZ = cp.getMaxBlockZ() + margin;
-        for (Structure s : refs.keySet()) {
-            var holder = registry.wrapAsHolder(s);
+        for (Map.Entry<Structure, LongSet> e : refs.entrySet()) {
+            var holder = registry.wrapAsHolder(e.getKey());
             if (holder.is(RipenTags.RIPENS_UNDER)) continue;
             int m = holder.is(RipenTags.RIPENS_AROUND) ? 0 : margin;
-            for (StructureStart start : structures.startsForStructure(SectionPos.bottomOf(chunk), s)) {
+            structures.fillStartsForStructure(e.getKey(), e.getValue(), start -> {
                 for (StructurePiece piece : start.getPieces()) {
                     BoundingBox b = piece.getBoundingBox();
                     if (!b.intersects(minX, minZ, maxX, maxZ)) continue;
                     out.add(m == 0 ? b : b.inflatedBy(m));
                 }
-            }
+            });
         }
         return out;
     }

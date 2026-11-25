@@ -9,7 +9,8 @@ net.minecraft.world.level.levelgen.structure.BoundingBox
 net.minecraft.world.level.block.state.BlockBehaviour$Properties
 net.minecraft.world.level.block.state.BlockBehaviour
 net.minecraft.client.resources.model.ModelManager
-net.minecraft.client.renderer.block.BlockModelShaper
+net.minecraft.client.renderer.block.BlockModelSet
+net.fabricmc.fabric.api.client.renderer.v1.mesh.MeshView
 net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadView
 net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView
 net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh
