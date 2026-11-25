@@ -44,7 +44,21 @@ public final class ChysalisCompat {
         }
     }
 
+    /** A Chysalis voxel grid of one material from a solid mask (index x + 16 * (y + 16 * z)). Chysalis must be present. */
+    static Object grid(BlockState material, boolean[] solid) {
+        return Api.grid(material, solid);
+    }
+
     private static final class Api {
+        static Object grid(BlockState material, boolean[] solid) {
+            dev.chysalis.voxel.VoxelGrid<BlockState> grid = dev.chysalis.voxel.VoxelGrid.filled(material);
+            for (int z = 0; z < 16; z++)
+                for (int y = 0; y < 16; y++)
+                    for (int x = 0; x < 16; x++)
+                        if (!solid[x + 16 * (y + 16 * z)]) grid.set(dev.chysalis.voxel.Voxels.index(x, y, z), 0);
+            return grid;
+        }
+
         static void promote(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState material, Corners corners) {
             boolean[] solid = Geometry.voxels(corners);
             dev.chysalis.voxel.VoxelGrid<BlockState> grid = dev.chysalis.voxel.VoxelGrid.filled(material);

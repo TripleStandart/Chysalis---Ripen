@@ -57,7 +57,8 @@ public final class RipenCommands {
 
     private static int status(CommandSourceStack src) {
         RipenConfig c = RipenConfig.get();
-        say(src, "Ripen: " + (c.enabled ? "on" : "off") + ", dimensions " + (c.dimensions.isEmpty() ? "all" : c.dimensions)
+        String algo = dev.chysalis.ripen.gen.RipenPass.chiseled(c) ? "Chiseled" : RipenConfig.OFF.equals(c.algorithm) ? "Off" : "Carved and Smooth";
+        say(src, "Ripen: " + algo + ", " + (c.enabled ? "on" : "off") + ", dimensions " + (c.dimensions.isEmpty() ? "all" : c.dimensions)
                 + ", slopes over " + c.slope_length + " block(s), cliff edges " + (c.round_cliff_edges ? "rounded" : "kept")
                 + ", plants " + c.plants + ", structures " + (c.protect_structures ? "protected (+" + c.structure_margin + ")" : "not protected")
                 + ", " + RipenBlocks.count() + " materials");

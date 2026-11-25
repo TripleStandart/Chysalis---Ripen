@@ -102,7 +102,21 @@ public final class RipenPass {
                 }
             List<BoundingBox> guards = new ArrayList<>(chunk.getAttachedOrElse(RipenAttachments.GUARDS, List.of()));
             guards.addAll(RipenApi.extraGuards(level, chunk));
-            List<Change> changes = plan(ColumnSource.of(around, cp), cp, guards, RipenConfig.get());
+            RipenConfig cfg = RipenConfig.get();
+            if (chiseled(cfg)) {
+                ChiselPass.Result r = ChiselPass.plan(ColumnSource.of(around, cp), cp, guards, cfg, level.getSeed(), level.dimension());
+                ChiselPass.publish(level.dimension(), cp, r.tops()); // before writing anything (see ChiselPass)
+                for (BlockPos above : r.clearAbove()) chunk.setBlockState(above, Blocks.AIR.defaultBlockState(), 0);
+                List<BlockPos> done = new ArrayList<>(r.writes().size());
+                for (ChiselPass.Write w : r.writes()) {
+                    if (w.air()) chunk.setBlockState(w.pos(), Blocks.AIR.defaultBlockState(), 0);
+                    else dev.chysalis.ripen.compat.Recipes.place(chunk, w.pos(), w.material(), w.kind(), w.controls());
+                    done.add(w.pos());
+                }
+                if (!done.isEmpty()) RipenEvents.CHUNK_RIPENED.invoker().onChunkRipened(level, chunk, done);
+                return;
+            }
+            List<Change> changes = plan(ColumnSource.of(around, cp), cp, guards, cfg);
             List<BlockPos> ripened = new ArrayList<>(changes.size());
             for (Change c : changes) {
                 chunk.setBlockState(c.pos, c.state, 0);
@@ -138,6 +152,18 @@ public final class RipenPass {
         if (cfg.protect_structures)
             guards.addAll(guardsFrom(level.registryAccess(), chunk, level.structureManager(), cfg.structure_margin));
         guards.addAll(RipenApi.extraGuards(level, chunk));
+        if (chiseled(cfg)) {
+            ChiselPass.Result r = ChiselPass.plan(ColumnSource.of(level, maxY), chunk.getPos(), guards, cfg, level.getSeed(), null);
+            for (BlockPos above : r.clearAbove()) level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            List<BlockPos> done = new ArrayList<>();
+            for (ChiselPass.Write w : r.writes()) {
+                if (w.air()) level.setBlock(w.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                else dev.chysalis.ripen.compat.Recipes.place(level, w.pos(), w.material(), w.kind(), w.controls());
+                done.add(w.pos());
+            }
+            if (!done.isEmpty()) RipenEvents.CHUNK_RIPENED.invoker().onChunkRipened(level, chunk, done);
+            return done.size();
+        }
         List<Change> changes = plan(ColumnSource.of(level, maxY), chunk.getPos(), guards, cfg);
         List<BlockPos> ripened = new ArrayList<>();
         for (Change c : changes) {
@@ -149,6 +175,19 @@ public final class RipenPass {
         return changes.size();
     }
 
+    /** True if the chiseled algorithm runs (chosen and Chysalis 0.5+ present); else Carved and Smooth. */
+    public static boolean chiseled(RipenConfig cfg) {
+        if (!RipenConfig.CHISELED.equals(cfg.algorithm)) return false;
+        if (dev.chysalis.ripen.compat.Recipes.AVAILABLE) return true;
+        if (!fallbackWarned) {
+            fallbackWarned = true;
+            Ripen.LOG.warn("Ripen: the \"chiseled\" algorithm needs Chysalis 0.5.0 or newer; using \"Carved and Smooth\" instead");
+        }
+        return false;
+    }
+
+    private static volatile boolean fallbackWarned;
+
     /** Turns every ripened block of a loaded chunk back into its material. */
     public static int restore(ServerLevel level, LevelChunk chunk) {
         int n = 0;
@@ -157,7 +196,8 @@ public final class RipenPass {
         var sections = chunk.getSections();
         for (int si = 0; si < sections.length; si++) {
             var section = sections[si];
-            if (section == null || section.hasOnlyAir() || !section.maybeHas(s -> s.getBlock() instanceof RipenedBlock)) continue;
+            if (section == null || section.hasOnlyAir()
+                    || !section.maybeHas(s -> s.getBlock() instanceof RipenedBlock || Scanner.isChiseled(s))) continue;
             int y0 = chunk.getSectionYFromSectionIndex(si) << 4;
             for (int y = 0; y < 16; y++)
                 for (int z = 0; z < 16; z++)
@@ -165,6 +205,8 @@ public final class RipenPass {
                         BlockState s = section.getBlockState(x, y, z);
                         if (s.getBlock() instanceof RipenedBlock r) {
                             level.setBlock(pos.set(x0 + x, y0 + y, z0 + z), r.materialState(), Block.UPDATE_CLIENTS);
+                            n++;
+                        } else if (Scanner.isChiseled(s) && ChiselPass.restore(level, pos.set(x0 + x, y0 + y, z0 + z))) {
                             n++;
                         }
                     }

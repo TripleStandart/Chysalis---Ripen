@@ -63,6 +63,10 @@ def main():
     write('data/ripen/tags/block/rests_on_slope.json', {'replace': False, 'values': [
         opt('#ripen:clear_on_slope'), opt('#minecraft:small_flowers'), opt('minecraft:brown_mushroom'),
         opt('minecraft:red_mushroom'), opt('minecraft:firefly_bush')]})
+    write('data/ripen/tags/block/rocky.json', {'replace': False, 'values': [
+        '#minecraft:base_stone_overworld', '#minecraft:terracotta', opt('minecraft:sandstone'),
+        opt('minecraft:red_sandstone'), opt('minecraft:calcite'), opt('minecraft:dripstone_block'),
+        opt('minecraft:end_stone'), opt('#minecraft:base_stone_nether')]})
     write('data/ripen/tags/block/never.json', {'replace': False, 'values': []})
     write('data/ripen/tags/worldgen/structure/ripens_around.json', {'replace': False, 'values': []})
     write('data/ripen/tags/worldgen/structure/ripens_under.json', {'replace': False, 'values': []})
@@ -71,12 +75,54 @@ def main():
     write('data/propagate/tags/block/supports.json', {'replace': False, 'values': [opt('#ripen:ripened')]})
     write('data/chysalis/tags/block/not_chiselable.json', {'replace': False, 'values': [opt('#ripen:ripened')]})
 
-    write('assets/ripen/lang/en_us.json', {
+    en = {
         'ripen.message.loosened': 'Loosened into bits - chisel away',
+        'ripen.tab': 'Ripen',
+        'ripen.config.title': 'Ripen',
+        'ripen.config.page.gameplay': 'Gameplay',
+        'ripen.config.page.worlds': 'New worlds',
+        'ripen.config.gameplay.hint': 'Applies to every world (server: config/ripen.json).',
+        'ripen.config.worlds.hint': 'Defaults for new worlds. Each world keeps the settings it was created with.',
+        'ripen.setting.algorithm': 'Terrain: %s',
+        'ripen.setting.algorithm.tip': 'Chiseled: the top of the ground becomes chiseled blocks shaped at bit level (smooth slopes, sharp cliffs). Carved and Smooth: the first version, whole-block slopes. Off: vanilla terrain.',
+        'ripen.setting.blocky': 'Blocky patches: %s',
+        'ripen.setting.blocky.tip': 'How many gentle steps stay blocky instead of becoming smooth slopes, for variety.',
+        'ripen.setting.rock': 'Rock edges: %s',
+        'ripen.setting.rock.tip': 'How often steps on stone, terracotta and sandstone keep sharp edges (terraced, rocky look). Cliffs and mountain walls always stay sharp.',
+        'ripen.setting.plants': 'Plants on slopes: %s',
+        'ripen.setting.plants.tip': 'Auto: with Propagate plants stay and sit on the slope; without it short grass is removed and other plants keep their block full.',
+        'ripen.setting.structures': 'Protect structures: %s',
+        'ripen.setting.structures.tip': 'Keep the ground under and around villages, temples and other structures full.',
+        'ripen.setting.dimensions': 'Dimensions: %s',
+        'ripen.setting.dimensions.tip': 'Where new terrain is shaped.',
+        'ripen.setting.natural_drops': 'Natural blocks drop full blocks: %s',
+        'ripen.setting.natural_drops.tip': 'Mining a chiseled block placed by world generation (and not changed since) gives its normal drop, e.g. cobblestone from stone. Your own chiseled blocks and structure blocks keep their normal drops.',
+        'ripen.value.chiseled': 'Chiseled', 'ripen.value.chiseled_missing': 'Chiseled (needs Chysalis 0.5)',
+        'ripen.value.carved_smooth': 'Carved and Smooth', 'ripen.value.off': 'Off', 'ripen.value.on': 'On',
+        'ripen.value.few': 'Few', 'ripen.value.some': 'Some', 'ripen.value.many': 'Many',
+        'ripen.value.soft': 'Soft', 'ripen.value.normal': 'Normal', 'ripen.value.sharp': 'Sharp',
+        'ripen.value.auto': 'Auto', 'ripen.value.remove': 'Remove small plants', 'ripen.value.keep_full': 'Keep blocks full',
+        'ripen.value.overworld': 'Overworld', 'ripen.value.all': 'All',
+    }
+    de = dict(en)
+    de.update({
+        'ripen.message.loosened': 'Zu Bits gelockert - jetzt mei\u00dfeln',
+        'ripen.config.page.gameplay': 'Spiel', 'ripen.config.page.worlds': 'Neue Welten',
+        'ripen.config.gameplay.hint': 'Gilt f\u00fcr alle Welten (Server: config/ripen.json).',
+        'ripen.config.worlds.hint': 'Vorgaben f\u00fcr neue Welten. Jede Welt beh\u00e4lt ihre Einstellungen.',
+        'ripen.setting.algorithm': 'Gel\u00e4nde: %s', 'ripen.setting.blocky': 'Kantige Stellen: %s',
+        'ripen.setting.rock': 'Felskanten: %s', 'ripen.setting.plants': 'Pflanzen am Hang: %s',
+        'ripen.setting.structures': 'Bauwerke sch\u00fctzen: %s', 'ripen.setting.dimensions': 'Dimensionen: %s',
+        'ripen.setting.natural_drops': 'Nat\u00fcrliche Bl\u00f6cke geben volle Bl\u00f6cke: %s',
+        'ripen.value.chiseled': 'Gemei\u00dfelt', 'ripen.value.chiseled_missing': 'Gemei\u00dfelt (braucht Chysalis 0.5)',
+        'ripen.value.carved_smooth': 'Carved and Smooth', 'ripen.value.off': 'Aus', 'ripen.value.on': 'An',
+        'ripen.value.few': 'Wenige', 'ripen.value.some': 'Einige', 'ripen.value.many': 'Viele',
+        'ripen.value.soft': 'Weich', 'ripen.value.normal': 'Normal', 'ripen.value.sharp': 'Scharf',
+        'ripen.value.auto': 'Automatisch', 'ripen.value.remove': 'Kleine Pflanzen entfernen', 'ripen.value.keep_full': 'Bl\u00f6cke voll lassen',
+        'ripen.value.overworld': 'Oberwelt', 'ripen.value.all': 'Alle',
     })
-    write('assets/ripen/lang/de_de.json', {
-        'ripen.message.loosened': 'Zu Bits gelockert - jetzt meißeln',
-    })
+    write('assets/ripen/lang/en_us.json', en)
+    write('assets/ripen/lang/de_de.json', de)
     print(f'{len(MATERIALS)} materials, {len(tags)} vanilla tags')
 
 

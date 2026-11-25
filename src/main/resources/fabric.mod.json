@@ -3,7 +3,7 @@
   "id": "ripen",
   "version": "${version}",
   "name": "Chysalis - Ripen",
-  "description": "Softens freshly generated terrain with Chysalis shapes: one-block steps become slopes and rounded corners. Runs after vanilla and every other world-gen mod, never touches structures, and stores ripened ground as plain block states (no block entities).",
+  "description": "World generation for Chysalis. Default \"Chiseled\": the top of the ground becomes real chiseled blocks shaped at bit resolution (smooth slopes, sharp cliffs), stored as tiny recipes until a player touches them. Also \"Carved and Smooth\" (block-state slopes). Runs after vanilla and every other world-gen mod and never touches structures.",
   "authors": [
     "flopside"
   ],
@@ -22,6 +22,9 @@
     ],
     "client": [
       "dev.chysalis.ripen.client.RipenClient"
+    ],
+    "modmenu": [
+      "dev.chysalis.ripen.client.ModMenuIntegration"
     ]
   },
   "depends": {
@@ -31,10 +34,17 @@
     "fabric-api": "*"
   },
   "recommends": {
-    "chysalis": ">=0.3.0",
+    "chysalis": ">=0.5.0",
     "propagate": ">=0.1.4"
   },
   "mixins": [
-    "ripen.mixins.json"
-  ]
+    "ripen.mixins.json",
+    {
+      "config": "ripen.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "suggests": {
+    "modmenu": "*"
+  }
 }

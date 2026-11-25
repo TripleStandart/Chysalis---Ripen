@@ -22,13 +22,37 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * {@code config/ripen.json}. Server side only: world generation runs on the server, and the blocks
- * render the same on every client. Only {@code extra_materials} must match between server and clients
- * (it registers blocks, so Fabric's registry sync refuses mismatched clients).
+ * Ripen settings. Two copies exist:
+ * <ul>
+ *   <li>{@code config/ripen.json}: defaults for new worlds, plus the gameplay setting
+ *       {@code natural_blocks_drop_full} and {@code extra_materials} (both global, not per world).</li>
+ *   <li>{@code <world>/ripen.json}: the world-generation settings of one world, written when the world
+ *       first starts with Ripen (from the "Ripen" tab of the Create World screen, or the defaults).
+ *       {@link #get()} returns this while a world is running.</li>
+ * </ul>
+ * Only {@code extra_materials} must match between server and clients (it registers blocks).
  */
 public final class RipenConfig {
+    public static final String CHISELED = "chiseled", CARVED_SMOOTH = "carved_smooth", OFF = "off";
+
     /** Master switch for new chunks. Already ripened ground stays as it is. */
     public boolean enabled = true;
+    /**
+     * World-generation algorithm: "chiseled" (default: real chiseled blocks at bit resolution, needs
+     * Chysalis 0.5+), "carved_smooth" ("Carved and Smooth": the first algorithm, block-state slopes and
+     * corners) or "off".
+     */
+    public String algorithm = CHISELED;
+    /** Chiseled: share of gentle steps that stay blocky (0..1), for variety. */
+    public float blocky_patches = 0.12f;
+    /** Chiseled: extra chance (0..1) that steps on rock stay sharp (rocky, terraced look). */
+    public float rock_sharpness = 0.35f;
+    /**
+     * Gameplay (global): mining a chiseled block that world generation placed and nobody has edited gives
+     * its material's normal drop (stone gives cobblestone, a full block) instead of a chiseled block.
+     * Player-made chiseled blocks and structure blocks are never affected.
+     */
+    public boolean natural_blocks_drop_full = true;
     /** Dimensions that ripen. Empty = all. */
     public List<String> dimensions = new ArrayList<>(List.of("minecraft:overworld"));
     /** Blocks of run per block of height on straight slopes: 1 (45 degrees), 2 (1:2) or 4 (1:4). */
@@ -53,10 +77,61 @@ public final class RipenConfig {
     public List<String> extra_materials = new ArrayList<>();
 
     private static volatile RipenConfig current = new RipenConfig();
+    /** Settings of the running world, or null (no world running). */
+    private static volatile RipenConfig world;
+    /** Settings chosen in the Create World screen for the world about to be created (client), or null. */
+    public static volatile RipenConfig pendingNewWorld;
     private transient Set<ResourceKey<Level>> dimensionKeys;
 
+    /** Settings in effect: the running world's, else the defaults. */
     public static RipenConfig get() {
+        RipenConfig w = world;
+        return w != null ? w : current;
+    }
+
+    /** {@code config/ripen.json} (defaults for new worlds and the global settings). */
+    public static RipenConfig defaults() {
         return current;
+    }
+
+    public RipenConfig copy() {
+        return GSON.fromJson(GSON.toJson(this), RipenConfig.class);
+    }
+
+    /** Loads (or creates) the running world's settings; called when a server starts. */
+    public static RipenConfig loadWorld(Path file) {
+        RipenConfig c = null;
+        if (Files.exists(file)) {
+            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                c = GSON.fromJson(r, RipenConfig.class);
+            } catch (Exception e) {
+                Ripen.LOG.error("Ripen: could not read {} ({}); using the defaults", file, e.toString());
+            }
+        }
+        boolean created = c == null;
+        if (created) {
+            RipenConfig pending = pendingNewWorld;
+            pendingNewWorld = null;
+            c = (pending != null ? pending : current).copy();
+        }
+        c.fix();
+        // global settings always come from config/ripen.json
+        c.natural_blocks_drop_full = current.natural_blocks_drop_full;
+        c.extra_materials = current.extra_materials;
+        if (created) c.saveTo(file);
+        world = c;
+        Ripen.LOG.info("Ripen: world generation \"{}\" for this world ({})", c.algorithm, file);
+        return c;
+    }
+
+    public static void unloadWorld() {
+        world = null;
+    }
+
+    /** Writes this world's settings back (after a change with /ripen). */
+    public static void saveWorld(Path file) {
+        RipenConfig w = world;
+        if (w != null) w.saveTo(file);
     }
 
     public static Path file() {
@@ -84,19 +159,30 @@ public final class RipenConfig {
     }
 
     public boolean save() {
+        return saveTo(file());
+    }
+
+    public boolean saveTo(Path f) {
         try {
-            Files.createDirectories(file().getParent());
-            try (Writer w = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
+            Files.createDirectories(f.getParent());
+            try (Writer w = Files.newBufferedWriter(f, StandardCharsets.UTF_8)) {
                 GSON.toJson(this, w);
             }
             return true;
         } catch (IOException e) {
-            Ripen.LOG.error("Ripen: could not write {}", file(), e);
+            Ripen.LOG.error("Ripen: could not write {}", f, e);
             return false;
         }
     }
 
-    private void fix() {
+    public void fix() {
+        algorithm = algorithm == null ? CHISELED : algorithm.toLowerCase(Locale.ROOT);
+        if (!algorithm.equals(CHISELED) && !algorithm.equals(CARVED_SMOOTH) && !algorithm.equals(OFF)) {
+            Ripen.LOG.warn("Ripen: algorithm must be chiseled, carved_smooth or off (was {}); using chiseled", algorithm);
+            algorithm = CHISELED;
+        }
+        blocky_patches = Math.max(0f, Math.min(1f, blocky_patches));
+        rock_sharpness = Math.max(0f, Math.min(1f, rock_sharpness));
         if (dimensions == null) dimensions = new ArrayList<>();
         if (disabled_materials == null) disabled_materials = new ArrayList<>();
         if (extra_materials == null) extra_materials = new ArrayList<>();
@@ -118,7 +204,7 @@ public final class RipenConfig {
     }
 
     public boolean ripens(ResourceKey<Level> dimension) {
-        if (!enabled) return false;
+        if (!enabled || OFF.equals(algorithm)) return false;
         if (dimensions.isEmpty()) return true;
         Set<ResourceKey<Level>> keys = dimensionKeys;
         if (keys == null) {

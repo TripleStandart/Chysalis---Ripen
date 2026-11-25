@@ -18,6 +18,8 @@ public final class RipenTags {
     public static final TagKey<Block> CLEAR_ON_SLOPE = block("clear_on_slope");
     /** Plants that stay on a ripened block when Propagate is installed (it lowers them onto the slope). */
     public static final TagKey<Block> RESTS_ON_SLOPE = block("rests_on_slope");
+    /** Rock: steps on it stay sharp more often in the chiseled algorithm. */
+    public static final TagKey<Block> ROCKY = block("rocky");
     /** Materials that never ripen even if registered (e.g. to switch one off with a data pack). */
     public static final TagKey<Block> NEVER = block("never");
 

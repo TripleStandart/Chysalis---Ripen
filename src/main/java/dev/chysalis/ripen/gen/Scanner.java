@@ -30,6 +30,10 @@ public final class Scanner {
         public boolean clearAbove;
         /** The ground's material (the block itself, or the material of an already ripened block). */
         public Block material;
+        /** The ground is rock (#ripen:rocky): more sharp edges in the chiseled algorithm. */
+        public boolean rocky;
+        /** The ground block is already Ripen chiseled terrain (re-run). */
+        public boolean recipe;
 
         void reset() {
             eff = Planner.UNKNOWN;
@@ -37,6 +41,8 @@ public final class Scanner {
             eligible = false;
             clearAbove = false;
             material = null;
+            rocky = false;
+            recipe = false;
         }
     }
 
@@ -60,12 +66,34 @@ public final class Scanner {
                 above = s;
                 continue;
             }
-            out.eff = y;
             Block material = s.getBlock() instanceof RipenedBlock r ? r.material() : s.getBlock();
+            if (isChiseled(s)) {
+                // Ripen's own chiseled terrain (re-running on a live world): bits grown on top don't count,
+                // a cut top block counts as its material at full height.
+                int kind = src.recipeKind(x, y, z);
+                if (kind == dev.chysalis.ripen.compat.Recipes.KIND_FILL) {
+                    above = null;
+                    continue;
+                }
+                if (kind == dev.chysalis.ripen.compat.Recipes.KIND_CUT) {
+                    var mats = src instanceof LevelBacked lb ? dev.chysalis.ripen.compat.Recipes.materials(lb.level(), new BlockPos(x, y, z)) : null;
+                    if (mats != null && !mats.isEmpty()) {
+                        out.eff = y;
+                        out.y = y;
+                        out.material = mats.get(0).getBlock();
+                        out.rocky = mats.get(0).is(RipenTags.ROCKY);
+                        out.eligible = above == null;
+                        out.recipe = true;
+                        return;
+                    }
+                }
+            }
+            out.eff = y;
             if (RipenBlocks.forMaterial(material) == null || s.hasBlockEntity() || s.is(RipenTags.NEVER)) return;
             if (!(s.getBlock() instanceof RipenedBlock) && !s.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return;
             out.y = y;
             out.material = material;
+            out.rocky = s.is(RipenTags.ROCKY);
             if (above == null) {
                 out.eligible = true;
             } else {
@@ -81,6 +109,17 @@ public final class Scanner {
             return;
         }
         out.eff = stop; // nothing to stand on within reach (deep ravine): low
+    }
+
+    private static final net.minecraft.resources.Identifier CHISELED_ID = net.minecraft.resources.Identifier.fromNamespaceAndPath("chysalis", "chiseled");
+
+    static boolean isChiseled(BlockState s) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).equals(CHISELED_ID);
+    }
+
+    /** A source backed by a live level (gives access to block entities on the server thread). */
+    public interface LevelBacked {
+        net.minecraft.world.level.Level level();
     }
 
     /** 0 = keep the block full, 1 = ripen and keep the plant, 2 = ripen and remove the plant. */

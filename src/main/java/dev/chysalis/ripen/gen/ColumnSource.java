@@ -20,6 +20,11 @@ public interface ColumnSource {
 
     int minY();
 
+    /** Kind of an unedited Ripen terrain recipe block at the position ({@code Recipes.KIND_*}), 0 otherwise. */
+    default int recipeKind(int x, int y, int z) {
+        return 0;
+    }
+
     /** The chunk and its 8 neighbours during generation (index (dz + 1) * 3 + dx + 1; null = missing). */
     static ColumnSource of(ChunkAccess[] around, ChunkPos center) {
         return new ColumnSource() {
@@ -48,6 +53,12 @@ public interface ColumnSource {
             public int minY() {
                 return around[4].getMinY();
             }
+
+            @Override
+            public int recipeKind(int x, int y, int z) {
+                ChunkAccess c = chunk(x, z);
+                return c == null ? 0 : dev.chysalis.ripen.compat.Recipes.kind(c, pos.set(x, y, z));
+            }
         };
     }
 
@@ -58,7 +69,13 @@ public interface ColumnSource {
 
     /** A live level, searching columns only from {@code maxY} down (ignores roofs, e.g. test enclosures). */
     static ColumnSource of(Level level, int maxY) {
-        return new ColumnSource() {
+        abstract class LevelSource implements ColumnSource, Scanner.LevelBacked {}
+        return new LevelSource() {
+            @Override
+            public Level level() {
+                return level;
+            }
+
             private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
             @Override
@@ -77,6 +94,11 @@ public interface ColumnSource {
             @Override
             public int minY() {
                 return level.getMinY();
+            }
+
+            @Override
+            public int recipeKind(int x, int y, int z) {
+                return dev.chysalis.ripen.compat.Recipes.kind(level, pos.set(x, y, z));
             }
         };
     }

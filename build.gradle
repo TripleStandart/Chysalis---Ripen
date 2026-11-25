@@ -12,6 +12,11 @@ base {
 
 repositories {
 	mavenCentral()
+	// Mod Menu (optional, config button in the mods list)
+	maven {
+		name = "Terraformers"
+		url = "https://maven.terraformersmc.com/"
+	}
 }
 
 loom {
@@ -47,6 +52,7 @@ dependencies {
 	// ripened ground turns into real bits when a player works it: compile only, against the release jar in
 	// libs/ (Chysalis is not on a Maven repository). All calls live in dev.chysalis.ripen.compat.ChysalisCompat.
 	compileOnly files("libs/chysalis-${project.chysalis_version}.jar")
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	// The planner and geometry (dev.chysalis.ripen.core) are plain Java and unit-tested.
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
 	testImplementation 'org.junit.jupiter:junit-jupiter'
