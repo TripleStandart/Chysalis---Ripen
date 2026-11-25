@@ -2,16 +2,39 @@
 
 A world-generation add-on for [Chysalis](https://github.com/TripleStandart/Chysalis) (Minecraft 26.3, Fabric Loader 0.20.1).
 
-**Ripen softens freshly generated terrain.** Every one-block step of the landscape gets a slope on its
-edge, rounded outer and inner corners, and (by default) long straight edges become gentle 1:2 slopes.
-Vanilla and every other world-gen mod shape the land first; Ripen only adds the last, fine layer.
+**Ripen shapes freshly generated terrain with Chysalis.** Vanilla and every other world-gen mod build the
+land first; Ripen adds the last, fine layer. Choose the algorithm per world in the **Ripen** tab of the
+Create World screen (defaults for new worlds in Mod Menu, or `config/ripen.json` on servers):
+
+* **Chiseled** (default, needs Chysalis 0.5.0+): the top of the ground becomes real chiseled blocks shaped
+  at bit resolution. Gentle steps turn into smooth slopes that rise bit by bit across several blocks;
+  cliffs, mountain walls and steps next to trees or buildings stay sharp and rise straight out of the
+  ground; a few "blocky patches" (more on rock) keep terraces for variety. Each generated chiseled block
+  is a Chysalis *recipe block*: it stores ~40 bytes and rebuilds its bits when needed, so worlds stay as
+  light as vanilla ones. The first edit by a player turns it into a normal chiseled block.
+* **Carved and Smooth**: the first version (0.1): whole-block slopes and corners as block states.
+* **Off**: vanilla terrain.
+
+**Gameplay setting** (Mod Menu, on by default): *natural blocks drop full blocks*. Mining a chiseled block
+that world generation placed (and nobody changed) gives its normal drop, e.g. cobblestone from stone, so
+the start of the game plays like vanilla. Chiseled blocks you make yourself and blocks of structures keep
+their normal chiseled drops.
 
 *The name:* a physalis fruit grows inside its papery lantern first and ripens afterwards. Here the world
 grows first (noise, biomes, caves, features, structures, from vanilla or any mod), and Ripen ripens it.
 
 Install it on the server **and** on every client (clients need the blocks to draw them).
 
-## How it works
+### Roadmap (stages)
+1. **0.2.0** Chiseled surface, settings tab, Mod Menu, natural drops. *(this release)*
+2. Roughness per material (toggle), extra bit smoothing with other materials (toggle), pebbles on land and
+   in shallow water (toggle), underwater chiseling (toggle).
+3. Caves: chiseled floors and rougher roofs, stalactites / stalagmites and round holes across several
+   blocks; ores as full blocks of coal / iron / gold / emerald ... at vanilla-equivalent rarity (toggle).
+4. Adding the chiseled layer to worlds you already play, with a protective ... radical setting that leaves
+   your own builds and dug areas alone.
+
+## How it works (both algorithms)
 
 * **Last in line.** Ripen hooks into the start of a chunk's LIGHT step. Vanilla only lights a chunk once
   all 8 neighbours have finished their features, and features only write one chunk far, so at that
@@ -62,11 +85,18 @@ Materials (44): grass, dirt, coarse / rooted dirt, podzol, mycelium, mud, moss, 
 gravel, clay, snow block, stone, deepslate, andesite, diorite, granite, tuff, calcite, dripstone, sandstone,
 red sandstone, all terracottas, netherrack, soul soil, end stone. More via `extra_materials`.
 
-## Config (`config/ripen.json`)
+## Config
+
+`config/ripen.json` holds the defaults for new worlds and the global settings; every world keeps its own
+generation settings in `<world>/ripen.json` (written when the world first starts, from the Ripen tab).
 
 | Key | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | ripen new chunks |
+| `algorithm` | `"chiseled"` | `chiseled`, `carved_smooth` ("Carved and Smooth") or `off` |
+| `blocky_patches` | `0.12` | Chiseled: share of gentle steps that stay blocky |
+| `rock_sharpness` | `0.35` | Chiseled: extra chance that steps on rock stay sharp |
+| `natural_blocks_drop_full` | `true` | gameplay (global): mining unedited world-gen chiseled blocks gives the normal drop |
 | `dimensions` | `["minecraft:overworld"]` | where (empty = everywhere) |
 | `slope_length` | `2` | blocks of run on straight slopes: 1 (45 degrees), 2 (1:2), 4 (1:4) |
 | `round_cliff_edges` | `true` | also round the top edge of higher drops |

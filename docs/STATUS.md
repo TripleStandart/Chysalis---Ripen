@@ -1,8 +1,38 @@
-# Chysalis - Ripen: status (v0.1.1, 2026-11-25)
+# Chysalis - Ripen: status (v0.2.0, 2026-11-25)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.2.0 (stage 1 of the chiseled revision)
+User feedback on 0.1: the block-state slopes ("carved blocks") are not what was meant; wanted real
+chiseled blocks with bit-level control. 0.1's algorithm stays as the non-default option "Carved and Smooth".
+
+Decisions (asked 2026-11-25): store generated chiseled blocks as **Chysalis recipe blocks** (Chysalis 0.5.0,
+PR #7: block entity keeps a `GridRecipe` = source id + materials + ints, bits built lazily, first edit drops
+the recipe = "natural" marker); ores as **whole material blocks** at vanilla-equivalent rarity (stage 3);
+mining a natural block with the setting on = **full block + other materials as bits**; deliver **in stages**.
+
+- `algorithm`: `chiseled` (default) | `carved_smooth` | `off`, per world (`<world>/ripen.json`, created at first
+  start from the Create World tab via `RipenConfig.pendingNewWorld`, else `config/ripen.json` defaults).
+- Chiseled pass (`gen/ChiselPass`, core `SurfacePlanner` + `Surface`): corner heights = average of the 4 column
+  tops where they differ by <= 1 block, otherwise "sharp" (own top: cliffs, mountain walls, trees, buildings,
+  unknown columns, blocky-patch noise, more often on #ripen:rocky). Each block's surface = Catmull-Rom patch
+  through its 4x4 corners, each segment clamped to its own ends (no dips/bumps, and both blocks of an edge
+  compute the same edge curve: seamless). Outer controls across a sharp corner are extrapolated. Cuts the
+  top block and grows bits into the air block above (at most one block either way). Recipe params:
+  `[1, kind (1 cut, 2 fill), 16 controls relative to the block's bottom]`, grid source `ripen:terrain`.
+- Seams during multi-threaded generation: each chunk publishes its pre-ripening column tops (in-memory map,
+  16k chunks) before writing; neighbours prefer those over reading already-chiseled blocks.
+- Chysalis 0.5.0 API reached by method handles (`compat/Recipes`), so Ripen builds against the 0.3.1 jar and
+  falls back to Carved and Smooth on older Chysalis.
+- Create World screen: mixin wraps `MenuTabBar$Builder#build` in `CreateWorldScreen#init` to add the "Ripen"
+  tab; `onCreate` hands the choices to the new world. Mod Menu screen: pages Gameplay / New worlds.
+- `NaturalDrops`: `PlayerBlockBreakEvents.BEFORE`, unedited Ripen recipe block + setting on + not creative ->
+  material's normal drop (if the tool can harvest it), tool wear, destroy, cancel the chiseled drop.
+- Verified on CI: compiles, mixins apply, 5 server game tests, screenshot of the Ripen tab. **Not tested in
+  game: the chiseled terrain itself** (CI has no Chysalis jar at runtime: the private release can't be
+  downloaded here). A repo secret with read access to Chysalis would let CI run it.
 
 ## Name
 **Ripen**: the physalis fruit grows inside its lantern first and ripens afterwards. The world grows first
