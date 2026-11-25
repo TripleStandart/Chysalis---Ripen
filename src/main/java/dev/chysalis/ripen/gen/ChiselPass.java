@@ -50,7 +50,7 @@ public final class ChiselPass {
     }
 
     public static void publish(ResourceKey<Level> dim, ChunkPos cp, int[] chunkTops) {
-        long key = cp.toLong();
+        long key = key(cp.getMinBlockX() >> 4, cp.getMinBlockZ() >> 4);
         tops(dim).put(key, chunkTops);
         ORDER.add(key);
         while (ORDER.size() > MAX_CACHED) {
@@ -58,6 +58,10 @@ public final class ChiselPass {
             if (old == null) break;
             for (Map<Long, int[]> m : TOPS.values()) m.remove(old);
         }
+    }
+
+    private static long key(int cx, int cz) {
+        return ((long) cx << 32) | (cz & 0xffffffffL);
     }
 
     public static void clear() {
@@ -103,7 +107,7 @@ public final class ChiselPass {
             for (int dz = -1; dz <= 1; dz++)
                 for (int dx = -1; dx <= 1; dx++) {
                     if (dx == 0 && dz == 0) continue;
-                    int[] nt = cache.get(ChunkPos.asLong(cx + dx, cz + dz));
+                    int[] nt = cache.get(key(cx + dx, cz + dz));
                     if (nt == null) continue;
                     int bx = (cx + dx) << 4, bz = (cz + dz) << 4;
                     for (int wz = 0; wz < w; wz++)
