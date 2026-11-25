@@ -94,12 +94,15 @@ public class RipenGameTest {
     }
 
     @GameTest
-    public void plantsOnTopKeepTheBlockFull(GameTestHelper h) {
+    public void smallPlantsAreClearedWhereGroundIsReshaped(GameTestHelper h) {
         build(h);
         h.setBlock(new BlockPos(3, 3, 2), Blocks.POPPY.defaultBlockState());
+        h.setBlock(new BlockPos(4, 3, 2), Blocks.OAK_SAPLING.defaultBlockState());
         ripenAround(h, new BlockPos(4, 2, 4));
-        check(h, h.getBlockState(new BlockPos(3, 2, 2)).is(Blocks.GRASS_BLOCK), "block under a flower stays full (no Propagate)");
-        check(h, h.getBlockState(new BlockPos(3, 3, 2)).is(Blocks.POPPY), "flower stays");
+        check(h, h.getBlockState(new BlockPos(3, 3, 2)).isAir(), "small flower is cleared (no Propagate)");
+        check(h, h.getBlockState(new BlockPos(3, 2, 2)).getBlock() instanceof RipenedBlock, "block under it is reshaped");
+        check(h, h.getBlockState(new BlockPos(4, 3, 2)).is(Blocks.OAK_SAPLING), "sapling stays");
+        check(h, h.getBlockState(new BlockPos(4, 2, 2)).is(Blocks.GRASS_BLOCK), "block under a sapling stays full");
         h.succeed();
     }
 }
