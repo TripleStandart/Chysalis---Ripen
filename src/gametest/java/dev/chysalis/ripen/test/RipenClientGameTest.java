@@ -16,7 +16,7 @@ public class RipenClientGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> {}));
         context.waitTicks(20);
         context.runOnClient(mc -> {
-            for (var child : mc.gui.screen().children())
+            for (var child : java.util.List.copyOf(mc.gui.screen().children()))
                 if (child instanceof net.minecraft.client.gui.components.tabs.TabNavigationBar bar)
                     bar.selectTab(bar.getTabs().size() - 1, false); // the Ripen tab is last
         });
