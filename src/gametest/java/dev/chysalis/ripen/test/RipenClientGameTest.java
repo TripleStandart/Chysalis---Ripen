@@ -15,7 +15,11 @@ public class RipenClientGameTest implements FabricClientGameTest {
         // the Ripen tab of the Create World screen
         context.runOnClient(mc -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> {}));
         context.waitTicks(20);
-        context.clickScreenButton("ripen.tab");
+        context.runOnClient(mc -> {
+            for (var child : mc.screen.children())
+                if (child instanceof net.minecraft.client.gui.components.tabs.TabNavigationBar bar)
+                    bar.selectTab(bar.getTabs().size() - 1, false); // the Ripen tab is last
+        });
         context.waitTicks(10);
         context.takeScreenshot("ripen_create_world_tab");
         context.runOnClient(mc -> mc.gui.setScreen(null));
