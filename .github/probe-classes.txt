@@ -22,3 +22,16 @@ net.minecraft.client.color.block.BlockColors
 net.minecraft.client.color.block.BlockColor
 net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry
 grep:BlockTint|ColorProvider|color/block/
+net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
+net.minecraft.client.gui.screens.worldselection.WorldCreationUiState
+net.minecraft.client.gui.components.tabs.GridLayoutTab
+net.minecraft.client.gui.components.tabs.TabNavigationBar
+net.minecraft.client.gui.components.tabs.TabNavigationBar$Builder
+net.minecraft.client.gui.components.tabs.TabManager
+net.minecraft.client.gui.components.CycleButton
+net.minecraft.client.gui.components.CycleButton$Builder
+net.minecraft.client.gui.layouts.GridLayout
+net.minecraft.world.level.storage.LevelResource
+net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
+net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents$Before
+grep:worldselection/CreateWorldScreen\$
