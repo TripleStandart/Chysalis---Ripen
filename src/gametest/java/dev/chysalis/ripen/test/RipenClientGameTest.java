@@ -12,6 +12,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 public class RipenClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        // the Ripen tab of the Create World screen
+        context.runOnClient(mc -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> {}));
+        context.waitTicks(20);
+        context.clickScreenButton("ripen.tab");
+        context.waitTicks(10);
+        context.takeScreenshot("ripen_create_world_tab");
+        context.runOnClient(mc -> mc.gui.setScreen(null));
+        context.waitTicks(5);
+
         try (TestSingleplayerContext sp = context.worldBuilder().create()) {
             TestServerContext s = sp.getServer();
             s.runCommand("gamemode creative @a");
