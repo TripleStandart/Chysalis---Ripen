@@ -1,8 +1,39 @@
-# Chysalis - Ripen: status (v0.2.0, 2026-11-25)
+# Chysalis - Ripen: status (v0.3.0, 2026-11-25)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.3.0 (look and performance; needs Chysalis 0.5.1 for the fast path)
+User feedback on 0.2 (screenshots): slabs from other world-gen mods not integrated, too many plain blocks
+sticking out, 1-bit detail looks noisy, performance abysmal.
+
+- Performance (root causes): per-frame block-entity renderer on thousands of BEs -> Chysalis 0.5.1 bakes
+  chiseled blocks into chunk meshes (BER only with `fallback_renderer=true`); voxel meshing of unique grids ->
+  Ripen registers a recipe renderer (`client/TerrainRenderer`) that draws the surface straight from the 16
+  controls, the 4096-bit grid is never built client-side; collision from voxels -> `compat/TerrainShapes`
+  (4x4 columns, cached). Recipe shape/renderer hooks are new in Chysalis 0.5.1.
+- Render styles (client setting, Mod Menu, re-meshes instantly): **Smooth** (4x4 sloped quads, default),
+  **Smooth fine** (8x8), **Terraced** (flat steps with risers), **Bits** (Chysalis voxel mesh, old look).
+- Surface planned in absolute bits across up to several blocks (PAD 2): walls start at `cliff_height`
+  (3/4/6 blocks, default 4), fewer blocky patches (none/few/some/many, default few), rock sharpness
+  soft/normal/sharp. Writes span every cell between the lowest and highest surface point.
+- Slabs and snow layers: fractional tops; a bottom slab becomes its base material (stone_slab -> stone,
+  oak_slab -> oak_planks, ...) and is extended or chiseled down with the surface. Recipe format 2 stores the
+  original top so restore can put slabs back.
+- More plants cleared on reshaped ground (`#minecraft:replaceable`, `#minecraft:small_flowers`); saplings and
+  other plants keep their block full. More "never" blocks (wool, planks, storage blocks, ores, glass, ...).
+
+## Performance mods (researched 2026-11-25)
+- **Chunky**: uses the vanilla chunk pipeline -> Ripen runs during pregeneration; recommended (pregen spawn
+  area so ripening never happens while playing).
+- **C2ME**: reworks chunk scheduling; the LIGHT-status hook needs an in-game test. `/ripen area` is the fallback.
+- **Distant Horizons**: internal-server LOD generation goes through vanilla features, but LODs read block
+  colors: chiseled blocks may show gray. Next: DH API 4.x `DhApiBlockColorOverrideEvent` /
+  `DhApiChunkProcessingEvent` to map Ripen blocks to their main material. **Voxy**: same issue, same fix idea.
+- **Sodium** 0.6+ (FRAPI support), **Lithium**, **ScalableLux** (lighting), **ModernFix**, **FerriteCore**:
+  compatible in principle and help; Sodium + recipe renderer is the intended setup.
+- BE-render optimizers (EBE/BBE/OBE) prove the BER -> terrain-mesh gain; Chysalis 0.5.1 now does this itself.
 
 ## 0.2.0 (stage 1 of the chiseled revision)
 User feedback on 0.1: the block-state slopes ("carved blocks") are not what was meant; wanted real
@@ -130,7 +161,7 @@ Ideas for the planned add-ons: trees "Burgeon" or "Tendril", structures "Graft" 
 
 ## Tests on CI (to run)
 Server game tests: plateau ripens (slope facing, outer corner, full middle, ground below untouched,
-half height in the middle), second pass changes nothing, restore, flower keeps the block full.
+half height in the middle), second pass changes nothing, restore, small flowers cleared / saplings keep the block full.
 Client game test: screenshots of natural terrain at spawn (real world-gen hook) and a hand-built test hill
 (grass, sand, stone tiers with a notch) after `/ripen area`.
 
