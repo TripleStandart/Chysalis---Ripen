@@ -1,0 +1,7 @@
+-d
+/tmp/syn
+-Xmaxerrs
+3000
+-cp
+libs/chysalis-0.3.1.jar
+@/tmp/srcs.txt

@@ -25,10 +25,15 @@ import java.util.List;
 public final class Recipes {
     /** Grid source id of Ripen's terrain blocks. */
     public static final Identifier TERRAIN = Ripen.id("terrain");
-    /** params[0]: format; params[1]: kind; params[2..17]: corner controls. */
-    public static final int FORMAT = 1, KIND_CUT = 1, KIND_FILL = 2;
+    /**
+     * params[0]: format; [1]: kind; [2..17]: corner controls relative to the block's bottom (bits);
+     * format 2 adds [18]: the column's top before ripening, relative to the block's bottom.
+     */
+    public static final int FORMAT = 2, KIND_CUT = 1, KIND_FILL = 2;
 
     public static final boolean AVAILABLE;
+    /** Chysalis 0.5.1+: recipe shapes and recipe renderers exist. */
+    public static boolean FAST_SHAPES;
     private static MethodHandle placeChunk, placeLevel, source, params, materials;
 
     static {
@@ -54,6 +59,15 @@ public final class Recipes {
                 });
                 register.invoke(TERRAIN, src);
                 ok = true;
+                // Chysalis 0.5.1+: collision straight from the recipe (no bits)
+                try {
+                    MethodHandle shape = l.findStatic(api, "registerRecipeShape", MethodType.methodType(void.class, Identifier.class, java.util.function.BiFunction.class));
+                    java.util.function.BiFunction<List<BlockState>, int[], net.minecraft.world.phys.shapes.VoxelShape> f = (m, p) -> TerrainShapes.of(p);
+                    shape.invoke(TERRAIN, f);
+                    FAST_SHAPES = true;
+                } catch (NoSuchMethodException e) {
+                    Ripen.LOG.info("Ripen: Chysalis 0.5.0 - update to 0.5.1+ for faster collision and smooth rendering");
+                }
             } catch (Throwable t) {
                 Ripen.LOG.info("Ripen: Chysalis without recipe blocks (needs 0.5.0+); only \"Carved and Smooth\" can run ({})", t.toString());
             }
@@ -74,34 +88,57 @@ public final class Recipes {
 
     /** Ripen's grid source: material 0 filled up to the surface given by the 16 corner controls. */
     static Object buildTerrain(List<BlockState> mats, int[] p) {
-        if (mats.isEmpty() || p.length < 18 || p[0] != FORMAT) return null;
+        if (mats.isEmpty() || p.length < 18 || (p[0] != 1 && p[0] != 2)) return null;
         int[] c = new int[16];
         System.arraycopy(p, 2, c, 0, 16);
         boolean[] solid = Surface.solid(Surface.heights(c));
         return ChysalisCompat.grid(mats.get(0), solid);
     }
 
-    public static int[] terrainParams(int kind, int[] controls) {
-        int[] p = new int[18];
+    /** @param controls relative to the block's bottom; @param top the column's original top, same base */
+    public static int[] terrainParams(int kind, int[] controls, int top) {
+        int[] p = new int[19];
         p[0] = FORMAT;
         p[1] = kind;
         System.arraycopy(controls, 0, p, 2, 16);
+        p[18] = top;
         return p;
     }
 
-    /** World generation: place into a ProtoChunk. */
-    public static void place(ChunkAccess chunk, BlockPos pos, BlockState material, int kind, int[] controls) {
+    /** The 16 controls of terrain params (relative to the block's bottom), or null. */
+    public static int[] controls(int[] p) {
+        if (p == null || p.length < 18 || (p[0] != 1 && p[0] != 2)) return null;
+        int[] c = new int[16];
+        System.arraycopy(p, 2, c, 0, 16);
+        return c;
+    }
+
+    /** Original column top (absolute bits) of an unedited Ripen terrain block, or Integer.MIN_VALUE. */
+    public static int originalTop(BlockGetter level, BlockPos pos) {
+        if (!AVAILABLE) return Integer.MIN_VALUE;
         try {
-            placeChunk.invoke(chunk, pos, TERRAIN, List.of(material), terrainParams(kind, controls));
+            if (!TERRAIN.equals(source.invoke(level, pos))) return Integer.MIN_VALUE;
+            int[] p = (int[]) params.invoke(level, pos);
+            if (p == null || p.length < 18) return Integer.MIN_VALUE;
+            return pos.getY() * 16 + (p.length > 18 ? p[18] : 16);
+        } catch (Throwable t) {
+            return Integer.MIN_VALUE;
+        }
+    }
+
+    /** World generation: place into a ProtoChunk. */
+    public static void place(ChunkAccess chunk, BlockPos pos, BlockState material, int kind, int[] controls, int top) {
+        try {
+            placeChunk.invoke(chunk, pos, TERRAIN, List.of(material), terrainParams(kind, controls, top));
         } catch (Throwable t) {
             throw new IllegalStateException("Chysalis placeRecipe failed", t);
         }
     }
 
     /** Live level (server). */
-    public static void place(Level level, BlockPos pos, BlockState material, int kind, int[] controls) {
+    public static void place(Level level, BlockPos pos, BlockState material, int kind, int[] controls, int top) {
         try {
-            placeLevel.invoke(level, pos, TERRAIN, List.of(material), terrainParams(kind, controls));
+            placeLevel.invoke(level, pos, TERRAIN, List.of(material), terrainParams(kind, controls, top));
         } catch (Throwable t) {
             throw new IllegalStateException("Chysalis placeRecipe failed", t);
         }

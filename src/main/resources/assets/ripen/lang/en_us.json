@@ -4,7 +4,7 @@
   "ripen.config.title": "Ripen",
   "ripen.config.page.gameplay": "Gameplay",
   "ripen.config.page.worlds": "New worlds",
-  "ripen.config.gameplay.hint": "Applies to every world (server: config/ripen.json).",
+  "ripen.config.gameplay.hint": "Applies to every world (server: config/ripen.json). The look is per player.",
   "ripen.config.worlds.hint": "Defaults for new worlds. Each world keeps the settings it was created with.",
   "ripen.setting.algorithm": "Terrain: %s",
   "ripen.setting.algorithm.tip": "Chiseled: the top of the ground becomes chiseled blocks shaped at bit level (smooth slopes, sharp cliffs). Carved and Smooth: the first version, whole-block slopes. Off: vanilla terrain.",
@@ -35,5 +35,17 @@
   "ripen.value.remove": "Remove small plants",
   "ripen.value.keep_full": "Keep blocks full",
   "ripen.value.overworld": "Overworld",
-  "ripen.value.all": "All"
+  "ripen.value.all": "All",
+  "ripen.value.none": "None",
+  "ripen.setting.render_style": "Terrain look: %s",
+  "ripen.setting.render_style.tip": "How chiseled terrain is drawn (your client only). Smooth: a smooth surface, fast. Smooth (fine): rounder, more detail. Terraced: steps of a quarter block. Bits: every single bit (Chysalis voxels, slowest). Needs Chysalis 0.5.1+ except Bits.",
+  "ripen.value.smooth": "Smooth",
+  "ripen.value.smooth_fine": "Smooth (fine)",
+  "ripen.value.terraced": "Terraced",
+  "ripen.value.bits": "Bits",
+  "ripen.setting.cliff": "Walls from: %s",
+  "ripen.setting.cliff.tip": "Height differences of at least this many blocks stay sharp walls (cliffs, mountain walls rising out of the ground). Smaller steps are smoothed.",
+  "ripen.value.cliff3": "3 blocks",
+  "ripen.value.cliff4": "4 blocks",
+  "ripen.value.cliff6": "6 blocks"
 }

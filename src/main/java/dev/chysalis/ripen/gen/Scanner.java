@@ -34,6 +34,10 @@ public final class Scanner {
         public boolean rocky;
         /** The ground block is already Ripen chiseled terrain (re-run). */
         public boolean recipe;
+        /** Top of the column in bits (1/16 block): what you stand on, slabs and snow layers included. */
+        public int top16;
+        /** The top block is a slab or snow layer standing for {@link #material} (it gets replaced). */
+        public boolean partial;
 
         void reset() {
             eff = Planner.UNKNOWN;
@@ -43,10 +47,17 @@ public final class Scanner {
             material = null;
             rocky = false;
             recipe = false;
+            top16 = dev.chysalis.ripen.core.SurfacePlanner.UNKNOWN;
+            partial = false;
         }
     }
 
     public static void scan(ColumnSource src, int x, int z, RipenConfig cfg, Column out) {
+        scan(src, x, z, cfg, out, false);
+    }
+
+    /** @param chiseledMode count any natural block, slabs and snow layers (chiseled algorithm) */
+    public static void scan(ColumnSource src, int x, int z, RipenConfig cfg, Column out, boolean chiseledMode) {
         out.reset();
         int top = src.top(x, z);
         if (top == ColumnSource.UNKNOWN) return;
@@ -60,7 +71,25 @@ public final class Scanner {
             }
             if (!s.getFluidState().isEmpty()) {
                 out.eff = y; // water / lava surface (or a waterlogged block): never drop towards it
+                out.top16 = (y + 1) * 16;
                 return;
+            }
+            if (chiseledMode) {
+                // snow layers and bottom slabs are part of the ground, at their real height
+                Block partial = partialMaterial(s);
+                if (partial != null) {
+                    int bits = s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock
+                            ? 2 * s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) : 8;
+                    out.eff = y;
+                    out.y = y;
+                    out.top16 = y * 16 + bits;
+                    out.material = partial;
+                    out.partial = true;
+                    out.rocky = partial.defaultBlockState().is(RipenTags.ROCKY);
+                    out.eligible = above == null || plantRule(above, cfg) > 0;
+                    out.clearAbove = above != null && plantRule(above, cfg) == 2;
+                    return;
+                }
             }
             if (s.is(RipenTags.SEE_THROUGH) || s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) {
                 above = s;
@@ -69,27 +98,26 @@ public final class Scanner {
             Block material = s.getBlock() instanceof RipenedBlock r ? r.material() : s.getBlock();
             if (isChiseled(s)) {
                 // Ripen's own chiseled terrain (re-running on a live world): bits grown on top don't count,
-                // a cut top block counts as its material at full height.
+                // a cut block counts as the ground it was cut from (its original top is in the recipe).
                 int kind = src.recipeKind(x, y, z);
                 if (kind == dev.chysalis.ripen.compat.Recipes.KIND_FILL) {
                     above = null;
                     continue;
                 }
                 if (kind == dev.chysalis.ripen.compat.Recipes.KIND_CUT) {
-                    var mats = src instanceof LevelBacked lb ? dev.chysalis.ripen.compat.Recipes.materials(lb.level(), new BlockPos(x, y, z)) : null;
-                    if (mats != null && !mats.isEmpty()) {
-                        out.eff = y;
-                        out.y = y;
-                        out.material = mats.get(0).getBlock();
-                        out.rocky = mats.get(0).is(RipenTags.ROCKY);
-                        out.eligible = above == null;
-                        out.recipe = true;
-                        return;
-                    }
+                    out.eff = y;
+                    out.top16 = src.recipeTop(x, y, z);
+                    if (out.top16 == Integer.MIN_VALUE) out.top16 = (y + 1) * 16;
+                    out.y = y;
+                    out.recipe = true;
+                    return;
                 }
             }
             out.eff = y;
-            if (RipenBlocks.forMaterial(material) == null || s.hasBlockEntity() || s.is(RipenTags.NEVER)) return;
+            out.top16 = (y + 1) * 16;
+            if (s.hasBlockEntity() || s.is(RipenTags.NEVER)) return;
+            boolean known = RipenBlocks.forMaterial(material) != null;
+            if (!known && !(chiseledMode && natural(s))) return;
             if (!(s.getBlock() instanceof RipenedBlock) && !s.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return;
             out.y = y;
             out.material = material;
@@ -109,6 +137,44 @@ public final class Scanner {
             return;
         }
         out.eff = stop; // nothing to stand on within reach (deep ravine): low
+        out.top16 = (stop + 1) * 16;
+    }
+
+    /**
+     * Any plain full block counts as natural ground in the chiseled algorithm (modded rock and soil too):
+     * structures are guarded separately, logs, leaves and block entities never count.
+     */
+    static boolean natural(BlockState s) {
+        return !s.is(net.minecraft.tags.BlockTags.LOGS) && !s.is(net.minecraft.tags.BlockTags.LEAVES)
+                && s.canOcclude() && s.getFluidState().isEmpty();
+    }
+
+    /** Material a slab or snow layer stands for (bottom slabs and snow layers only), or null. */
+    static Block partialMaterial(BlockState s) {
+        if (s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) return net.minecraft.world.level.block.Blocks.SNOW_BLOCK;
+        if (s.getBlock() instanceof net.minecraft.world.level.block.SlabBlock
+                && s.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM
+                && s.getFluidState().isEmpty()) {
+            return SLAB_BASE.computeIfAbsent(s.getBlock(), Scanner::slabBase);
+        }
+        return null;
+    }
+
+    private static final java.util.Map<Block, Block> SLAB_BASE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Block NO_BASE = net.minecraft.world.level.block.Blocks.AIR;
+
+    /** red_sandstone_slab -> red_sandstone, brick_slab -> bricks, oak_slab -> oak_planks ... (AIR if none). */
+    private static Block slabBase(Block slab) {
+        var reg = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        var id = reg.getKey(slab);
+        String path = id.getPath();
+        if (!path.endsWith("_slab")) return NO_BASE;
+        String base = path.substring(0, path.length() - 5);
+        for (String cand : new String[]{base, base + "s", base + "_planks", base + "_block"}) {
+            var b = reg.getOptional(net.minecraft.resources.Identifier.fromNamespaceAndPath(id.getNamespace(), cand));
+            if (b.isPresent() && b.get() != NO_BASE && b.get().defaultBlockState().canOcclude()) return b.get();
+        }
+        return NO_BASE;
     }
 
     private static final net.minecraft.resources.Identifier CHISELED_ID = net.minecraft.resources.Identifier.fromNamespaceAndPath("chysalis", "chiseled");

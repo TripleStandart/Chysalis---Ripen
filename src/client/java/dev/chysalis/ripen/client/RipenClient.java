@@ -18,6 +18,7 @@ public final class RipenClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         RipenModel.register();
+        TerrainRenderer.register();
 
         // Left click with a Chysalis tool on ripened ground: loosen it into bits first. Registered in an
         // early phase so it runs before Chysalis' own left-click handling (which would refuse the block).

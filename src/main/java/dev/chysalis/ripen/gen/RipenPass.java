@@ -106,11 +106,16 @@ public final class RipenPass {
             if (chiseled(cfg)) {
                 ChiselPass.Result r = ChiselPass.plan(ColumnSource.of(around, cp), cp, guards, cfg, level.getSeed(), level.dimension());
                 ChiselPass.publish(level.dimension(), cp, r.tops()); // before writing anything (see ChiselPass)
-                for (BlockPos above : r.clearAbove()) chunk.setBlockState(above, Blocks.AIR.defaultBlockState(), 0);
+                for (BlockPos above : r.clearAbove()) {
+                    if (chunk.getBlockState(above).getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)
+                        chunk.setBlockState(above.above(), Blocks.AIR.defaultBlockState(), 0); // tall grass: both halves
+                    chunk.setBlockState(above, Blocks.AIR.defaultBlockState(), 0);
+                }
                 List<BlockPos> done = new ArrayList<>(r.writes().size());
                 for (ChiselPass.Write w : r.writes()) {
                     if (w.air()) chunk.setBlockState(w.pos(), Blocks.AIR.defaultBlockState(), 0);
-                    else dev.chysalis.ripen.compat.Recipes.place(chunk, w.pos(), w.material(), w.kind(), w.controls());
+                    else if (w.controls() == null) chunk.setBlockState(w.pos(), w.material(), 0);
+                    else dev.chysalis.ripen.compat.Recipes.place(chunk, w.pos(), w.material(), w.kind(), w.controls(), w.top());
                     done.add(w.pos());
                 }
                 if (!done.isEmpty()) RipenEvents.CHUNK_RIPENED.invoker().onChunkRipened(level, chunk, done);
@@ -154,11 +159,16 @@ public final class RipenPass {
         guards.addAll(RipenApi.extraGuards(level, chunk));
         if (chiseled(cfg)) {
             ChiselPass.Result r = ChiselPass.plan(ColumnSource.of(level, maxY), chunk.getPos(), guards, cfg, level.getSeed(), null);
-            for (BlockPos above : r.clearAbove()) level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            for (BlockPos above : r.clearAbove()) {
+                if (level.getBlockState(above).getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)
+                    level.setBlock(above.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
             List<BlockPos> done = new ArrayList<>();
             for (ChiselPass.Write w : r.writes()) {
                 if (w.air()) level.setBlock(w.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                else dev.chysalis.ripen.compat.Recipes.place(level, w.pos(), w.material(), w.kind(), w.controls());
+                else if (w.controls() == null) level.setBlock(w.pos(), w.material(), Block.UPDATE_CLIENTS);
+                else dev.chysalis.ripen.compat.Recipes.place(level, w.pos(), w.material(), w.kind(), w.controls(), w.top());
                 done.add(w.pos());
             }
             if (!done.isEmpty()) RipenEvents.CHUNK_RIPENED.invoker().onChunkRipened(level, chunk, done);

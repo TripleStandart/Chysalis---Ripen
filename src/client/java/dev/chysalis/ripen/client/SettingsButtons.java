@@ -51,10 +51,12 @@ final class SettingsButtons {
                         new Choice<>(RipenConfig.CARVED_SMOOTH, "carved_smooth"),
                         new Choice<>(RipenConfig.OFF, "off")),
                 () -> cfg.algorithm, v -> cfg.algorithm = v, changed));
-        out.add(cycle("blocky", List.of(new Choice<>(0.04f, "few"), new Choice<>(0.12f, "some"), new Choice<>(0.3f, "many")),
-                () -> nearest(cfg.blocky_patches, 0.04f, 0.12f, 0.3f), v -> cfg.blocky_patches = v, changed));
-        out.add(cycle("rock", List.of(new Choice<>(0.1f, "soft"), new Choice<>(0.35f, "normal"), new Choice<>(0.7f, "sharp")),
-                () -> nearest(cfg.rock_sharpness, 0.1f, 0.35f, 0.7f), v -> cfg.rock_sharpness = v, changed));
+        out.add(cycle("blocky", List.of(new Choice<>(0f, "none"), new Choice<>(0.03f, "few"), new Choice<>(0.12f, "some"), new Choice<>(0.3f, "many")),
+                () -> nearest(cfg.blocky_patches, 0f, 0.03f, 0.12f, 0.3f), v -> cfg.blocky_patches = v, changed));
+        out.add(cycle("rock", List.of(new Choice<>(0.05f, "soft"), new Choice<>(0.15f, "normal"), new Choice<>(0.4f, "sharp")),
+                () -> nearest(cfg.rock_sharpness, 0.05f, 0.15f, 0.4f), v -> cfg.rock_sharpness = v, changed));
+        out.add(cycle("cliff", List.of(new Choice<>(3, "cliff3"), new Choice<>(4, "cliff4"), new Choice<>(6, "cliff6")),
+                () -> cfg.cliff_height <= 3 ? 3 : cfg.cliff_height >= 6 ? 6 : 4, v -> cfg.cliff_height = v, changed));
         out.add(cycle("plants", List.of(new Choice<>("auto", "auto"), new Choice<>("remove", "remove"), new Choice<>("keep_full", "keep_full")),
                 () -> cfg.plants, v -> cfg.plants = v, changed));
         out.add(cycle("structures", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
@@ -68,10 +70,18 @@ final class SettingsButtons {
         return out;
     }
 
-    /** Gameplay buttons (global settings). */
+    /** Gameplay / display buttons (global settings). */
     static List<Button> gameplay(RipenConfig cfg, Runnable changed) {
-        return List.of(cycle("natural_drops", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
-                () -> cfg.natural_blocks_drop_full, v -> cfg.natural_blocks_drop_full = v, changed));
+        return List.of(
+                cycle("natural_drops", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
+                        () -> cfg.natural_blocks_drop_full, v -> cfg.natural_blocks_drop_full = v, changed),
+                cycle("render_style", List.of(new Choice<>("smooth", "smooth"), new Choice<>("smooth_fine", "smooth_fine"),
+                                new Choice<>("terraced", "terraced"), new Choice<>("bits", "bits")),
+                        () -> cfg.render_style, v -> {
+                            cfg.render_style = v;
+                            var mc = net.minecraft.client.Minecraft.getInstance();
+                            if (mc.levelExtractor != null && mc.level != null) mc.levelExtractor.allChanged(); // redraw terrain
+                        }, changed));
     }
 
     private static float nearest(float v, float... options) {

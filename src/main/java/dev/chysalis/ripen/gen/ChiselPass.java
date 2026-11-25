@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import dev.chysalis.ripen.gen.RipenTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -28,8 +29,15 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 public final class ChiselPass {
     private ChiselPass() {}
 
-    /** One block to write. */
-    public record Write(BlockPos pos, BlockState material, int kind, int[] controls, boolean air) {}
+    /**
+     * One block to write. {@code controls == null}: a plain block ({@code material}, or air when material is null).
+     * Otherwise a recipe block of {@code material} with controls and original top relative to the block's bottom.
+     */
+    public record Write(BlockPos pos, BlockState material, int kind, int[] controls, int top) {
+        public boolean air() {
+            return material == null;
+        }
+    }
 
     /** Result for one chunk. */
     public record Result(List<Write> writes, List<BlockPos> clearAbove, int[] tops) {}
@@ -80,24 +88,20 @@ public final class ChiselPass {
         int x0 = cp.getMinBlockX() - p, z0 = cp.getMinBlockZ() - p;
         int[] tops = new int[w * w];
         boolean[] eligible = new boolean[w * w], rocky = new boolean[w * w];
-        int[] groundY = new int[256];
-        boolean[] clear = new boolean[256];
-        Block[] material = new Block[256];
+        Scanner.Column[] own = new Scanner.Column[256];
         Scanner.Column col = new Scanner.Column();
         for (int wz = 0; wz < w; wz++)
             for (int wx = 0; wx < w; wx++) {
                 int x = x0 + wx, z = z0 + wz, i = wz * w + wx;
-                Scanner.scan(src, x, z, cfg, col);
-                tops[i] = col.eff == dev.chysalis.ripen.core.Planner.UNKNOWN ? SurfacePlanner.UNKNOWN : col.eff + 1;
-                rocky[i] = col.rocky;
                 int lx = wx - p, lz = wz - p;
-                if (lx >= 0 && lx < 16 && lz >= 0 && lz < 16) {
-                    boolean ok = col.eligible && !col.recipe && !guarded(guards, x, col.y, z);
-                    eligible[i] = ok;
-                    int j = lx + 16 * lz;
-                    groundY[j] = col.y;
-                    clear[j] = col.clearAbove;
-                    material[j] = ok ? col.material : null;
+                boolean inside = lx >= 0 && lx < 16 && lz >= 0 && lz < 16;
+                Scanner.Column c = inside ? new Scanner.Column() : col;
+                Scanner.scan(src, x, z, cfg, c, true);
+                tops[i] = c.top16;
+                rocky[i] = c.rocky;
+                if (inside) {
+                    eligible[i] = c.eligible && !c.recipe && c.material != null && !guarded(guards, x, c.y, z);
+                    own[lx + 16 * lz] = c;
                 }
             }
         // neighbours that already published their tops: use those (their blocks may be chiseled by now)
@@ -117,34 +121,72 @@ public final class ChiselPass {
                         }
                 }
         }
-        int[] own = new int[256];
-        for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) own[x + 16 * z] = tops[(z + p) * w + x + p];
+        int[] ownTops = new int[256];
+        for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) ownTops[x + 16 * z] = tops[(z + p) * w + x + p];
 
-        SurfacePlanner.Options o = new SurfacePlanner.Options(cfg.blocky_patches, cfg.rock_sharpness);
+        SurfacePlanner.Options o = new SurfacePlanner.Options(cfg.blocky_patches, cfg.rock_sharpness,
+                cfg.cliff_height * 16, cfg.max_depth * 16);
         SurfacePlanner.Column[] plan = SurfacePlanner.plan(tops, eligible, rocky, x0, z0, seed, o);
         List<Write> writes = new ArrayList<>();
         List<BlockPos> clearAbove = new ArrayList<>();
+        BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
         for (int j = 0; j < 256; j++) {
-            SurfacePlanner.Column c = plan[j];
-            if (c == null || material[j] == null) continue;
-            BlockPos pos = new BlockPos(cp.getMinBlockX() + (j & 15), groundY[j], cp.getMinBlockZ() + (j >> 4));
-            BlockState mat = material[j].defaultBlockState();
-            boolean plantStays = !clear[j] && !src.get(pos.getX(), pos.getY() + 1, pos.getZ()).isAir();
-            if (c.empty) writes.add(new Write(pos, mat, 0, null, true));
-            else if (c.cut) writes.add(new Write(pos, mat, Recipes.KIND_CUT, c.controls, false));
-            if (c.fill && !plantStays) {
-                int[] up = new int[16];
-                for (int k = 0; k < 16; k++) up[k] = c.controls[k] - 16;
-                if (anyAbove(up)) writes.add(new Write(pos.above(), mat, Recipes.KIND_FILL, up, false));
+            SurfacePlanner.Column pc = plan[j];
+            Scanner.Column sc = own[j];
+            if (pc == null || sc == null || sc.material == null) continue;
+            int x = cp.getMinBlockX() + (j & 15), z = cp.getMinBlockZ() + (j >> 4);
+            int ground = sc.y; // the column's top block (a slab / snow layer cell when partial)
+            boolean plantStays = !sc.clearAbove && !src.get(x, ground + 1, z).isAir();
+            int[] h = Surface.heights(pc.controls);
+            int yLo = Math.floorDiv(pc.min, 16), yHi = Math.floorDiv(pc.max - 1, 16);
+            yLo = Math.min(yLo, ground);
+            yHi = Math.max(yHi, ground);
+            boolean changed = false;
+            for (int y = yHi; y >= yLo; y--) {
+                int base = y * 16;
+                boolean allFull = true, allEmpty = true;
+                for (int v : h) {
+                    int rel = v - base;
+                    if (rel < 16) allFull = false;
+                    if (rel > 0) allEmpty = false;
+                }
+                BlockState cur = src.get(x, y, z);
+                BlockPos pos = new BlockPos(x, y, z);
+                if (y > ground) {
+                    // air above the ground: grow bits (or a whole block) into it
+                    if (allEmpty || plantStays && y == ground + 1) continue;
+                    if (!cur.isAir() && !(y == ground + 1 && sc.clearAbove)) continue;
+                    BlockState mat = sc.material.defaultBlockState();
+                    if (allFull) writes.add(new Write(pos, mat, 0, null, 0));
+                    else writes.add(new Write(pos, mat, Recipes.KIND_FILL, rel(pc.controls, base), pc.top - base));
+                    changed = true;
+                } else {
+                    // the ground block, or blocks below it: cut away
+                    BlockState mat = y == ground ? sc.material.defaultBlockState() : cur;
+                    if (y < ground && (cur.hasBlockEntity() || cur.is(RipenTags.NEVER) || !cur.canOcclude()
+                            || !cur.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
+                            || guarded(guards, x, y, z))) break; // don't dig into anything that isn't plain ground
+                    if (allFull) {
+                        if (y == ground && sc.partial) {
+                            writes.add(new Write(pos, mat, 0, null, 0)); // slab / snow becomes the full block
+                            changed = true;
+                        }
+                        continue;
+                    }
+                    if (allEmpty) writes.add(new Write(pos, null, 0, null, 0));
+                    else writes.add(new Write(pos, mat, Recipes.KIND_CUT, rel(pc.controls, base), pc.top - base));
+                    changed = true;
+                }
             }
-            if (clear[j] && (c.cut || c.fill || c.empty)) clearAbove.add(pos.above());
+            if (changed && sc.clearAbove) clearAbove.add(new BlockPos(x, ground + 1, z));
         }
-        return new Result(writes, clearAbove, own);
+        return new Result(writes, clearAbove, ownTops);
     }
 
-    private static boolean anyAbove(int[] controls) {
-        for (int h : Surface.heights(controls)) if (h > 0) return true;
-        return false;
+    private static int[] rel(int[] controls, int base) {
+        int[] r = new int[16];
+        for (int k = 0; k < 16; k++) r[k] = controls[k] - base;
+        return r;
     }
 
     private static boolean guarded(List<BoundingBox> guards, int x, int y, int z) {

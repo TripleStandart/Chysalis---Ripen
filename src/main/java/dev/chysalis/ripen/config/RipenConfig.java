@@ -44,9 +44,19 @@ public final class RipenConfig {
      */
     public String algorithm = CHISELED;
     /** Chiseled: share of gentle steps that stay blocky (0..1), for variety. */
-    public float blocky_patches = 0.12f;
+    public float blocky_patches = 0.03f;
     /** Chiseled: extra chance (0..1) that steps on rock stay sharp (rocky, terraced look). */
-    public float rock_sharpness = 0.35f;
+    public float rock_sharpness = 0.15f;
+    /** Chiseled: height difference (blocks) from which ground stays a sharp wall (mountain walls, cliffs). */
+    public int cliff_height = 4;
+    /** Chiseled: how many blocks the surface may be cut down or grown up to smooth the ground. */
+    public int max_depth = 2;
+    /**
+     * Client (global): how Ripen's chiseled terrain is drawn. "smooth" (a smooth surface from a 4x4 grid, default,
+     * fast), "smooth_fine" (8x8 grid, rounder), "terraced" (4x4 steps of a quarter block, cheap), "bits" (Chysalis'
+     * own voxel mesh, every single bit; slowest). Needs Chysalis 0.5.1+ except "bits".
+     */
+    public String render_style = "smooth";
     /**
      * Gameplay (global): mining a chiseled block that world generation placed and nobody has edited gives
      * its material's normal drop (stone gives cobblestone, a full block) instead of a chiseled block.
@@ -117,6 +127,7 @@ public final class RipenConfig {
         c.fix();
         // global settings always come from config/ripen.json
         c.natural_blocks_drop_full = current.natural_blocks_drop_full;
+        c.render_style = current.render_style;
         c.extra_materials = current.extra_materials;
         if (created) c.saveTo(file);
         world = c;
@@ -182,6 +193,11 @@ public final class RipenConfig {
             algorithm = CHISELED;
         }
         blocky_patches = Math.max(0f, Math.min(1f, blocky_patches));
+        cliff_height = Math.max(2, Math.min(16, cliff_height));
+        max_depth = Math.max(1, Math.min(4, max_depth));
+        render_style = render_style == null ? "smooth" : render_style.toLowerCase(Locale.ROOT);
+        if (!render_style.equals("smooth") && !render_style.equals("smooth_fine") && !render_style.equals("terraced") && !render_style.equals("bits"))
+            render_style = "smooth";
         rock_sharpness = Math.max(0f, Math.min(1f, rock_sharpness));
         if (dimensions == null) dimensions = new ArrayList<>();
         if (disabled_materials == null) disabled_materials = new ArrayList<>();

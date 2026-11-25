@@ -35,5 +35,17 @@
   "ripen.value.remove": "Kleine Pflanzen entfernen",
   "ripen.value.keep_full": "Bl\u00f6cke voll lassen",
   "ripen.value.overworld": "Oberwelt",
-  "ripen.value.all": "Alle"
+  "ripen.value.all": "Alle",
+  "ripen.value.none": "Keine",
+  "ripen.setting.render_style": "Gel\u00e4nde-Look: %s",
+  "ripen.setting.render_style.tip": "How chiseled terrain is drawn (your client only). Smooth: a smooth surface, fast. Smooth (fine): rounder, more detail. Terraced: steps of a quarter block. Bits: every single bit (Chysalis voxels, slowest). Needs Chysalis 0.5.1+ except Bits.",
+  "ripen.value.smooth": "Glatt",
+  "ripen.value.smooth_fine": "Glatt (fein)",
+  "ripen.value.terraced": "Terrassen",
+  "ripen.value.bits": "Bits",
+  "ripen.setting.cliff": "W\u00e4nde ab: %s",
+  "ripen.setting.cliff.tip": "Height differences of at least this many blocks stay sharp walls (cliffs, mountain walls rising out of the ground). Smaller steps are smoothed.",
+  "ripen.value.cliff3": "3 Bl\u00f6cken",
+  "ripen.value.cliff4": "4 Bl\u00f6cken",
+  "ripen.value.cliff6": "6 Bl\u00f6cken"
 }

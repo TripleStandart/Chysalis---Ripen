@@ -20,6 +20,11 @@ public interface ColumnSource {
 
     int minY();
 
+    /** Original column top (bits) stored in an unedited Ripen cut block, or Integer.MIN_VALUE. */
+    default int recipeTop(int x, int y, int z) {
+        return Integer.MIN_VALUE;
+    }
+
     /** Kind of an unedited Ripen terrain recipe block at the position ({@code Recipes.KIND_*}), 0 otherwise. */
     default int recipeKind(int x, int y, int z) {
         return 0;
@@ -58,6 +63,12 @@ public interface ColumnSource {
             public int recipeKind(int x, int y, int z) {
                 ChunkAccess c = chunk(x, z);
                 return c == null ? 0 : dev.chysalis.ripen.compat.Recipes.kind(c, pos.set(x, y, z));
+            }
+
+            @Override
+            public int recipeTop(int x, int y, int z) {
+                ChunkAccess c = chunk(x, z);
+                return c == null ? Integer.MIN_VALUE : dev.chysalis.ripen.compat.Recipes.originalTop(c, pos.set(x, y, z));
             }
         };
     }
@@ -99,6 +110,11 @@ public interface ColumnSource {
             @Override
             public int recipeKind(int x, int y, int z) {
                 return dev.chysalis.ripen.compat.Recipes.kind(level, pos.set(x, y, z));
+            }
+
+            @Override
+            public int recipeTop(int x, int y, int z) {
+                return dev.chysalis.ripen.compat.Recipes.originalTop(level, pos.set(x, y, z));
             }
         };
     }

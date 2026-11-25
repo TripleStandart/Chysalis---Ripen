@@ -59,7 +59,8 @@ def main():
     clear = ['short_grass', 'fern', 'dead_bush', 'short_dry_grass', 'tall_dry_grass', 'leaf_litter', 'bush',
              'pink_petals', 'wildflowers']
     write('data/ripen/tags/block/clear_on_slope.json', {'replace': False,
-                                                        'values': [opt('minecraft:' + c) for c in clear]})
+                                                        'values': [opt('#minecraft:replaceable'), opt('#minecraft:small_flowers')]
+                                                                  + [opt('minecraft:' + c) for c in clear]})
     write('data/ripen/tags/block/rests_on_slope.json', {'replace': False, 'values': [
         opt('#ripen:clear_on_slope'), opt('#minecraft:small_flowers'), opt('minecraft:brown_mushroom'),
         opt('minecraft:red_mushroom'), opt('minecraft:firefly_bush')]})
@@ -67,7 +68,12 @@ def main():
         '#minecraft:base_stone_overworld', '#minecraft:terracotta', opt('minecraft:sandstone'),
         opt('minecraft:red_sandstone'), opt('minecraft:calcite'), opt('minecraft:dripstone_block'),
         opt('minecraft:end_stone'), opt('#minecraft:base_stone_nether')]})
-    write('data/ripen/tags/block/never.json', {'replace': False, 'values': []})
+    write('data/ripen/tags/block/never.json', {'replace': False, 'values': [
+        opt('#minecraft:logs'), opt('#minecraft:leaves'), opt('minecraft:pumpkin'), opt('minecraft:melon'),
+        opt('minecraft:hay_block'), opt('minecraft:mushroom_stem'), opt('minecraft:brown_mushroom_block'),
+        opt('minecraft:red_mushroom_block'), opt('minecraft:bedrock'), opt('minecraft:obsidian'),
+        opt('minecraft:spawner'), opt('#minecraft:wool'), opt('#minecraft:planks'), opt('minecraft:bookshelf'),
+        opt('#c:storage_blocks'), opt('#c:ores'), opt('minecraft:glass'), opt('#c:glass_blocks')]})
     write('data/ripen/tags/worldgen/structure/ripens_around.json', {'replace': False, 'values': []})
     write('data/ripen/tags/worldgen/structure/ripens_under.json', {'replace': False, 'values': []})
 
@@ -81,7 +87,7 @@ def main():
         'ripen.config.title': 'Ripen',
         'ripen.config.page.gameplay': 'Gameplay',
         'ripen.config.page.worlds': 'New worlds',
-        'ripen.config.gameplay.hint': 'Applies to every world (server: config/ripen.json).',
+        'ripen.config.gameplay.hint': 'Applies to every world (server: config/ripen.json). The look is per player.',
         'ripen.config.worlds.hint': 'Defaults for new worlds. Each world keeps the settings it was created with.',
         'ripen.setting.algorithm': 'Terrain: %s',
         'ripen.setting.algorithm.tip': 'Chiseled: the top of the ground becomes chiseled blocks shaped at bit level (smooth slopes, sharp cliffs). Carved and Smooth: the first version, whole-block slopes. Off: vanilla terrain.',
@@ -102,7 +108,14 @@ def main():
         'ripen.value.few': 'Few', 'ripen.value.some': 'Some', 'ripen.value.many': 'Many',
         'ripen.value.soft': 'Soft', 'ripen.value.normal': 'Normal', 'ripen.value.sharp': 'Sharp',
         'ripen.value.auto': 'Auto', 'ripen.value.remove': 'Remove small plants', 'ripen.value.keep_full': 'Keep blocks full',
-        'ripen.value.overworld': 'Overworld', 'ripen.value.all': 'All',
+        'ripen.value.overworld': 'Overworld', 'ripen.value.all': 'All', 'ripen.value.none': 'None',
+        'ripen.setting.render_style': 'Terrain look: %s',
+        'ripen.setting.render_style.tip': 'How chiseled terrain is drawn (your client only). Smooth: a smooth surface, fast. Smooth (fine): rounder, more detail. Terraced: steps of a quarter block. Bits: every single bit (Chysalis voxels, slowest). Needs Chysalis 0.5.1+ except Bits.',
+        'ripen.value.smooth': 'Smooth', 'ripen.value.smooth_fine': 'Smooth (fine)', 'ripen.value.terraced': 'Terraced',
+        'ripen.value.bits': 'Bits',
+        'ripen.setting.cliff': 'Walls from: %s',
+        'ripen.setting.cliff.tip': 'Height differences of at least this many blocks stay sharp walls (cliffs, mountain walls rising out of the ground). Smaller steps are smoothed.',
+        'ripen.value.cliff3': '3 blocks', 'ripen.value.cliff4': '4 blocks', 'ripen.value.cliff6': '6 blocks',
     }
     de = dict(en)
     de.update({
@@ -119,7 +132,12 @@ def main():
         'ripen.value.few': 'Wenige', 'ripen.value.some': 'Einige', 'ripen.value.many': 'Viele',
         'ripen.value.soft': 'Weich', 'ripen.value.normal': 'Normal', 'ripen.value.sharp': 'Scharf',
         'ripen.value.auto': 'Automatisch', 'ripen.value.remove': 'Kleine Pflanzen entfernen', 'ripen.value.keep_full': 'Bl\u00f6cke voll lassen',
-        'ripen.value.overworld': 'Oberwelt', 'ripen.value.all': 'Alle',
+        'ripen.value.overworld': 'Oberwelt', 'ripen.value.all': 'Alle', 'ripen.value.none': 'Keine',
+        'ripen.setting.render_style': 'Gel\u00e4nde-Look: %s',
+        'ripen.value.smooth': 'Glatt', 'ripen.value.smooth_fine': 'Glatt (fein)', 'ripen.value.terraced': 'Terrassen',
+        'ripen.value.bits': 'Bits',
+        'ripen.setting.cliff': 'W\u00e4nde ab: %s',
+        'ripen.value.cliff3': '3 Bl\u00f6cken', 'ripen.value.cliff4': '4 Bl\u00f6cken', 'ripen.value.cliff6': '6 Bl\u00f6cken',
     })
     write('assets/ripen/lang/en_us.json', en)
     write('assets/ripen/lang/de_de.json', de)

@@ -2,6 +2,14 @@
   "replace": false,
   "values": [
     {
+      "id": "#minecraft:replaceable",
+      "required": false
+    },
+    {
+      "id": "#minecraft:small_flowers",
+      "required": false
+    },
+    {
       "id": "minecraft:short_grass",
       "required": false
     },
