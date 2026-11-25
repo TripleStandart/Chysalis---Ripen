@@ -53,13 +53,20 @@ public interface ColumnSource {
 
     /** A live level (commands); only chunks that are loaded count. */
     static ColumnSource of(Level level) {
+        return of(level, Integer.MAX_VALUE);
+    }
+
+    /** A live level, searching columns only from {@code maxY} down (ignores roofs, e.g. test enclosures). */
+    static ColumnSource of(Level level, int maxY) {
         return new ColumnSource() {
             private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
             @Override
             public int top(int x, int z) {
                 LevelChunk c = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
-                return c == null ? UNKNOWN : c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1;
+                if (c == null) return UNKNOWN;
+                int top = c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1;
+                return maxY == Integer.MAX_VALUE ? top : Math.min(top, maxY + 1);
             }
 
             @Override

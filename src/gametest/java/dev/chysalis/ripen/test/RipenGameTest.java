@@ -36,7 +36,8 @@ public class RipenGameTest {
                 int cx = (abs.getX() + dx) >> 4, cz = (abs.getZ() + dz) >> 4;
                 if (!done.add(((long) cx << 32) ^ (cz & 0xffffffffL))) continue;
                 LevelChunk c = level.getChunkSource().getChunkNow(cx, cz);
-                if (c != null) RipenPass.ripenLoaded(level, c);
+                // search ground only below the test's own space (test areas may have a roof)
+                if (c != null) RipenPass.ripenLoaded(level, c, h.absolutePos(new BlockPos(0, 4, 0)).getY());
             }
     }
 

@@ -128,12 +128,17 @@ public final class RipenPass {
      * Neighbouring chunks that are not loaded count as high.
      */
     public static int ripenLoaded(ServerLevel level, LevelChunk chunk) {
+        return ripenLoaded(level, chunk, Integer.MAX_VALUE);
+    }
+
+    /** As {@link #ripenLoaded(ServerLevel, LevelChunk)}, looking for ground only at or below {@code maxY}. */
+    public static int ripenLoaded(ServerLevel level, LevelChunk chunk, int maxY) {
         RipenConfig cfg = RipenConfig.get();
         List<BoundingBox> guards = new ArrayList<>();
         if (cfg.protect_structures)
             guards.addAll(guardsFrom(level.registryAccess(), chunk, level.structureManager(), cfg.structure_margin));
         guards.addAll(RipenApi.extraGuards(level, chunk));
-        List<Change> changes = plan(ColumnSource.of(level), chunk.getPos(), guards, cfg);
+        List<Change> changes = plan(ColumnSource.of(level, maxY), chunk.getPos(), guards, cfg);
         List<BlockPos> ripened = new ArrayList<>();
         for (Change c : changes) {
             level.setBlock(c.pos, c.state, Block.UPDATE_CLIENTS);
