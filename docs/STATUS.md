@@ -1,8 +1,14 @@
-# Chysalis - Ripen: status (v0.4.3, 2026-11-26)
+# Chysalis - Ripen: status (v0.4.4, 2026-11-26)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.4.4 (no block entities with "shapes")
+- User log (DH + Turbo + SeedGen, i5-6400T, 4 GB heap): generation crawled; thousands of "unsafe terrain read" errors
+  at step spawn from Chysalis recipe blocks (materials without a catalogue block fell back to recipes). Now "shapes"
+  storage never places recipe blocks: such materials are not eligible (stay full, neighbours treat them as obstacles).
+  Chysalis 0.6.1 also stops reading block entities from WorldGenRegion.
 
 ## 0.4.3 (slanted walls)
 - Natural grass sides follow walls diagonally: per block of height the wall may be set back up to 2 blocks (slopes to

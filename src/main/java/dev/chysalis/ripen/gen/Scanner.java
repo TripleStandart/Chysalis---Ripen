@@ -128,6 +128,9 @@ public final class Scanner {
             if (s.hasBlockEntity() || s.is(RipenTags.NEVER)) return;
             boolean known = RipenBlocks.forMaterial(material) != null;
             if (!known && !(chiseledMode && natural(s))) return;
+            // shape catalogue storage: only materials with a catalogue block (no block entities during world generation)
+            if (chiseledMode && dev.chysalis.ripen.gen.TerrainWriter.shapes(cfg)
+                    && dev.chysalis.ripen.block.RipenBlocks.terrain(material) == null) return;
             if (!(s.getBlock() instanceof RipenedBlock) && !s.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return;
             out.y = y;
             out.material = material;

@@ -45,7 +45,8 @@ public final class TerrainWriter {
             sink.set(w.pos(), s);
             return true;
         }
-        if (!Recipes.AVAILABLE) return false; // no catalogue block and no Chysalis: leave it full / empty
+        // "shapes" storage never places block entities (they made world generation crawl); "precise" uses recipes
+        if (shapes(cfg) || !Recipes.AVAILABLE) return false;
         sink.recipe(w.pos(), w.material(), w.kind(), w.controls(), w.top());
         return true;
     }
