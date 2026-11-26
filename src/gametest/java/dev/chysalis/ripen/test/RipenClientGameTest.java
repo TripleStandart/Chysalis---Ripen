@@ -52,18 +52,20 @@ public class RipenClientGameTest implements FabricClientGameTest {
             context.waitTicks(60);
             context.takeScreenshot("ripen_test_hill_corner");
 
-            // natural grass sides: 1-block terraces (left) and a 7-high wall of grass blocks (right), vanilla blocks
-            s.runCommand("tp @p 108 210 -8 0 20");
+            // natural grass sides: 1-block terraces (left) and a 7-high wall of grass blocks (right), vanilla blocks,
+            // north of the area "/ripen area" reshaped (it covered chunks -2..2 around spawn)
+            int z0 = -64;
+            s.runCommand("tp @p 8 210 " + (z0 - 8) + " 0 20");
             context.waitTicks(60);
-            s.runCommand("fill 98 200 -2 118 220 18 minecraft:air");
-            s.runCommand("fill 98 200 -2 118 200 18 minecraft:dirt");
+            s.runCommand("fill -2 200 " + (z0 - 2) + " 18 220 " + (z0 + 18) + " minecraft:air");
+            s.runCommand("fill -2 200 " + (z0 - 2) + " 18 200 " + (z0 + 18) + " minecraft:dirt");
             for (int k = 0; k < 6; k++) {
-                s.runCommand("fill 100 201 " + (2 * k) + " 107 " + (201 + k) + " 16 minecraft:dirt");
-                s.runCommand("fill 100 " + (201 + k) + " " + (2 * k) + " 107 " + (201 + k) + " 16 minecraft:grass_block");
+                s.runCommand("fill 0 201 " + (z0 + 2 * k) + " 7 " + (201 + k) + " " + (z0 + 16) + " minecraft:dirt");
+                s.runCommand("fill 0 " + (201 + k) + " " + (z0 + 2 * k) + " 7 " + (201 + k) + " " + (z0 + 16) + " minecraft:grass_block");
             }
-            s.runCommand("fill 110 201 4 116 207 16 minecraft:grass_block");
-            s.runCommand("tp @p 108 205 -7 0 12");
-            context.waitTicks(80);
+            s.runCommand("fill 10 201 " + (z0 + 4) + " 16 207 " + (z0 + 16) + " minecraft:grass_block");
+            s.runCommand("tp @p 8.5 205 " + (z0 - 7) + " 0 12");
+            context.waitTicks(160);
             context.takeScreenshot("ripen_grass_sides");
         }
     }
