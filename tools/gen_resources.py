@@ -75,6 +75,11 @@ def main():
         '#minecraft:base_stone_overworld', '#minecraft:terracotta', opt('minecraft:sandstone'),
         opt('minecraft:red_sandstone'), opt('minecraft:calcite'), opt('minecraft:dripstone_block'),
         opt('minecraft:end_stone'), opt('#minecraft:base_stone_nether')]})
+    # things standing on the ground: the column counts at the ground below them (Ripen 0.4.6)
+    write('data/ripen/tags/block/stands_on_ground.json', {'replace': False, 'values': [
+        opt('#minecraft:logs'), opt('minecraft:brown_mushroom_block'), opt('minecraft:red_mushroom_block'),
+        opt('minecraft:mushroom_stem'), opt('minecraft:pumpkin'), opt('minecraft:carved_pumpkin'), opt('minecraft:melon'),
+        opt('minecraft:hay_block'), opt('minecraft:bee_nest'), opt('#c:mushroom_blocks')]})
     write('data/ripen/tags/block/never.json', {'replace': False, 'values': [
         opt('#minecraft:logs'), opt('#minecraft:leaves'), opt('minecraft:pumpkin'), opt('minecraft:melon'),
         opt('minecraft:hay_block'), opt('minecraft:mushroom_stem'), opt('minecraft:brown_mushroom_block'),
@@ -117,7 +122,7 @@ def main():
         'ripen.value.auto': 'Auto', 'ripen.value.remove': 'Remove small plants', 'ripen.value.keep_full': 'Keep blocks full',
         'ripen.value.overworld': 'Overworld', 'ripen.value.all': 'All', 'ripen.value.none': 'None',
         'ripen.setting.render_style': 'Terrain look: %s',
-        'ripen.setting.render_style.tip': 'How generated terrain is drawn (your client only; your own chiseled blocks always keep every bit). Smooth: curved surface. Smooth (fine): rounder, more polygons. Fast: corners joined by 1-2 triangles, fewest polygons. Terraced: quarter-block steps. Chunky: half-block steps (potato PCs). Bits: every bit, only for "precise" terrain.',
+        'ripen.setting.render_style.tip': 'How generated terrain is drawn (your client only; your own chiseled blocks always keep every bit). Smooth: curved surface. Smooth (fine): rounder, more polygons. Fast: corners joined by 1-2 triangles, fewest polygons. Terraced: quarter-block steps. Chunky: half-block steps (potato PCs). Bits: every bit, like your own chiseled blocks (most polygons).',
         'ripen.value.smooth': 'Smooth', 'ripen.value.smooth_fine': 'Smooth (fine)', 'ripen.value.terraced': 'Terraced',
         'ripen.value.bits': 'Bits', 'ripen.value.fast': 'Fast', 'ripen.value.chunky': 'Chunky',
         'ripen.setting.grass_sides': 'Grass sides: %s',

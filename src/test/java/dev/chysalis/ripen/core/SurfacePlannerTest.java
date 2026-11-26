@@ -139,4 +139,23 @@ class SurfacePlannerTest {
             for (int vx = 0; vx < 16; vx++)
                 assertEquals(h[vx + 16 * vz], Math.round(Surface.heightAt(c, (vx + 0.5f) / 16f, (vz + 0.5f) / 16f)));
     }
+
+    @Test
+    void obstacleCornersArePinnedToTheObstacleTop() {
+        int w = SurfacePlanner.W;
+        int[] tops = new int[w * w];
+        boolean[] eligible = new boolean[w * w], rocky = new boolean[w * w], obstacle = new boolean[w * w];
+        java.util.Arrays.fill(tops, 64 * 16 + 2); // snow layer everywhere
+        java.util.Arrays.fill(eligible, true);
+        int ox = SurfacePlanner.PAD + 5, oz = SurfacePlanner.PAD + 5;
+        tops[oz * w + ox] = 64 * 16; // a plant on grass: no snow, kept as it is
+        eligible[oz * w + ox] = false;
+        obstacle[oz * w + ox] = true;
+        SurfacePlanner.Column[] plan = SurfacePlanner.plan(tops, eligible, rocky, obstacle, 0, 0, 1L,
+                new SurfacePlanner.Options(0f, 0f, 64, 32));
+        // the column east of the obstacle: its two west corners touch the obstacle and must equal its top
+        SurfacePlanner.Column east = plan[(5 + 1) + 16 * 5];
+        assertEquals(64 * 16, east.controls[5], "north-west corner pinned");
+        assertEquals(64 * 16, east.controls[9], "south-west corner pinned");
+    }
 }

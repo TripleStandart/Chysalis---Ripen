@@ -1,8 +1,24 @@
-# Chysalis - Ripen: status (v0.4.5, 2026-11-26)
+# Chysalis - Ripen: status (v0.4.6, 2026-11-26)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.4.6 (edges, snow, spawning)
+User test (snowy taiga, BOP fallen logs with shelf mushrooms, Propagate): triangular walls next to logs, mushrooms and
+kept plants; snow / grass zig-zags on snowy slopes; snow drawn too thick in terraced / chunky; The Veiled's pilgrim
+found no spot; "Bits" looked like Smooth; ~8 ms per chunk at first, 1.2-1.4 ms later.
+- Obstacles: columns kept as they are on real ground (log / mushroom block / kept plant on top) pin the corners they
+  touch to their top (`SurfacePlanner.plan(..., obstacle, ...)`, block-based so both chunks agree): neighbours meet the
+  full block's edge. `#ripen:stands_on_ground` (logs, mushroom blocks, pumpkins, melons, hay, bee nests) is looked
+  through: the column counts at the ground under it (tall trunks out of scan reach count as high, as before).
+- Snow: where the surface cuts into the block under a snow layer, that block becomes snow terrain; a snow layer or
+  slab that stays within 2 bits of its height on full ground is kept as the original block. Corner steps round halves
+  down (a 2-bit layer is 0, not a quarter block).
+- Rendering: stepped styles round halves down; a cell that would be empty over ground gets a thin plate at its real
+  height (no lumps, no holes). "Bits" draws catalogue blocks as 16x16 bit columns.
+- `TerrainBlock#getBlockSupportShape` = full block: mob spawning, The Veiled's pilgrim spot check (`isFaceSturdy` UP),
+  snow layers and torches on slopes.
 
 ## 0.4.5 (timing)
 - Time per generated chunk logged once a minute while chunks generate ("Ripen: N chunks in the last minute, X ms per

@@ -87,7 +87,7 @@ public final class ChiselPass {
         int p = SurfacePlanner.PAD, w = SurfacePlanner.W;
         int x0 = cp.getMinBlockX() - p, z0 = cp.getMinBlockZ() - p;
         int[] tops = new int[w * w];
-        boolean[] eligible = new boolean[w * w], rocky = new boolean[w * w];
+        boolean[] eligible = new boolean[w * w], rocky = new boolean[w * w], obstacle = new boolean[w * w];
         Scanner.Column[] own = new Scanner.Column[256];
         Scanner.Column col = new Scanner.Column();
         for (int wz = 0; wz < w; wz++)
@@ -99,6 +99,10 @@ public final class ChiselPass {
                 Scanner.scan(src, x, z, cfg, c, true);
                 tops[i] = c.top16;
                 rocky[i] = c.rocky;
+                // kept as it is, decided by blocks alone (not by structure guards, which only this chunk knows):
+                // the neighbours of both chunks pin their corners to it the same way
+                // (only columns on real ground: a log, mushroom or kept plant on top; not water or ravines)
+                obstacle[i] = !c.eligible && !c.recipe && c.material != null && c.top16 != SurfacePlanner.UNKNOWN;
                 if (inside) {
                     eligible[i] = c.eligible && !c.recipe && c.material != null && !guarded(guards, x, c.y, z);
                     own[lx + 16 * lz] = c;
@@ -126,7 +130,7 @@ public final class ChiselPass {
 
         SurfacePlanner.Options o = new SurfacePlanner.Options(cfg.blocky_patches, cfg.rock_sharpness,
                 cfg.cliff_height * 16, cfg.max_depth * 16);
-        SurfacePlanner.Column[] plan = SurfacePlanner.plan(tops, eligible, rocky, x0, z0, seed, o);
+        SurfacePlanner.Column[] plan = SurfacePlanner.plan(tops, eligible, rocky, obstacle, x0, z0, seed, o);
         List<Write> writes = new ArrayList<>();
         List<BlockPos> clearAbove = new ArrayList<>();
         BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
@@ -158,6 +162,11 @@ public final class ChiselPass {
                 } else {
                     // the ground block, or blocks below it: cut away
                     BlockState mat = y == ground ? sc.material.defaultBlockState() : cur;
+                    // snow covers the slope: where the surface cuts into the block under a snow layer, that block
+                    // turns to snow as well (no grass stripes between snow on snowy slopes)
+                    if (y == ground - 1 && sc.partial && sc.material == Blocks.SNOW_BLOCK && !allFull) mat = sc.material.defaultBlockState();
+                    // a snow layer or slab that stays (nearly) as thin as it was, on full ground: keep the original
+                    if (y == ground && sc.partial && pc.min - base >= 0 && pc.max - base <= 2) continue;
                     if (y < ground && (cur.hasBlockEntity() || cur.is(RipenTags.NEVER) || !cur.canOcclude()
                             || !cur.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
                             || guarded(guards, x, y, z))) break; // don't dig into anything that isn't plain ground

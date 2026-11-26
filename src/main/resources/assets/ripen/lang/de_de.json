@@ -38,7 +38,7 @@
   "ripen.value.all": "Alle",
   "ripen.value.none": "Keine",
   "ripen.setting.render_style": "Gel\u00e4nde-Look: %s",
-  "ripen.setting.render_style.tip": "How generated terrain is drawn (your client only; your own chiseled blocks always keep every bit). Smooth: curved surface. Smooth (fine): rounder, more polygons. Fast: corners joined by 1-2 triangles, fewest polygons. Terraced: quarter-block steps. Chunky: half-block steps (potato PCs). Bits: every bit, only for \"precise\" terrain.",
+  "ripen.setting.render_style.tip": "How generated terrain is drawn (your client only; your own chiseled blocks always keep every bit). Smooth: curved surface. Smooth (fine): rounder, more polygons. Fast: corners joined by 1-2 triangles, fewest polygons. Terraced: quarter-block steps. Chunky: half-block steps (potato PCs). Bits: every bit, like your own chiseled blocks (most polygons).",
   "ripen.value.smooth": "Glatt",
   "ripen.value.smooth_fine": "Glatt (fein)",
   "ripen.value.terraced": "Terrassen",

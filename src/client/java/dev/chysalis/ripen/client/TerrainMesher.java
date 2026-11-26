@@ -39,13 +39,13 @@ final class TerrainMesher {
     }
 
     private static String style() {
-        String s = RipenConfig.defaults().render_style;
-        return "bits".equals(s) ? "smooth" : s;
+        return RipenConfig.defaults().render_style;
     }
 
     /** Cells per side for stepped styles, 0 for surface styles. */
     private static int stepCells(String style) {
         return switch (style) {
+            case "bits" -> 16; // every bit column, like Chysalis' own blocks (most polygons)
             case "terraced" -> 4;
             case "chunky" -> 2;
             default -> 0;
@@ -147,20 +147,23 @@ final class TerrainMesher {
         Faces.polygon(e, faces, Direction.UP, new float[]{u0, h00 / 16f, v0, u0, h01 / 16f, v1, u1, h11 / 16f, v1, u1, h10 / 16f, v0}, null);
     }
 
-    /** Step heights (bits) of the cells of a stepped style; never 0 where the collision column is solid. */
+    /**
+     * Step heights (bits) of the cells of a stepped style. Halves round down, so thin layers are never drawn
+     * thicker than they are; where that leaves a cell empty but the block has ground there (its collision
+     * column), the cell gets a thin plate at its real height instead of a whole step (no holes, no lumps).
+     */
     static int[] steps(int[] c, int cells) {
-        int unit = 16 / cells, sub = 4 / cells; // collision columns per cell side
+        int unit = 16 / cells;
         int[] q = new int[cells * cells];
         for (int j = 0; j < cells; j++)
             for (int i = 0; i < cells; i++) {
                 float h = TerrainBlock.height(c, (i + 0.5f) / cells, (j + 0.5f) / cells);
-                int s = Math.round(h / unit) * unit;
-                if (s == 0) { // keep a step where the collision (4x4 columns) has ground: no see-through holes
-                    for (int b = 0; b < sub && s == 0; b++)
-                        for (int a = 0; a < sub && s == 0; a++)
-                            if (Math.round(TerrainBlock.height(c, (i * sub + a + 0.5f) / 4f, (j * sub + b + 0.5f) / 4f)) > 0) s = unit;
+                int s = (int) Math.floor((h + unit / 2f - 0.01f) / unit) * unit;
+                if (s <= 0) {
+                    int col = Math.round(TerrainBlock.height(c, ((i * 4 / cells) + 0.5f) / 4f, ((j * 4 / cells) + 0.5f) / 4f));
+                    if (col > 0) s = Math.max(1, Math.round(h));
                 }
-                q[i + cells * j] = Math.min(16, s);
+                q[i + cells * j] = Math.max(0, Math.min(16, s));
             }
         return q;
     }

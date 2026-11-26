@@ -57,6 +57,16 @@ public final class SurfacePlanner {
      * @return 256 columns (index x + 16 * z), null entries for untouched columns
      */
     public static Column[] plan(int[] tops, boolean[] eligible, boolean[] rocky, int x0, int z0, long seed, Options o) {
+        return plan(tops, eligible, rocky, null, x0, z0, seed, o);
+    }
+
+    /**
+     * @param obstacle W x W (or null): columns that stay as they are (a log, mushroom or plant kept on full ground,
+     *                 water, anything that isn't ripened). Corners touching one are pinned to its top, so the
+     *                 smoothed neighbours meet the full block's edge exactly instead of leaving a triangular wall.
+     *                 Must be a pure function of the blocks (both chunks of a border compute the same).
+     */
+    public static Column[] plan(int[] tops, boolean[] eligible, boolean[] rocky, boolean[] obstacle, int x0, int z0, long seed, Options o) {
         if (tops.length != W * W) throw new IllegalArgumentException("window must be " + W + "x" + W);
         int cw = W + 1;
         int[] corner = new int[cw * cw];
@@ -70,6 +80,18 @@ public final class SurfacePlanner {
                     continue;
                 }
                 int min = Math.min(Math.min(a, b), Math.min(c, d)), max = Math.max(Math.max(a, b), Math.max(c, d));
+                int pin = Integer.MIN_VALUE; // highest top of an obstacle at this corner
+                if (obstacle != null) {
+                    if (obstacle[(cz - 1) * W + cx - 1]) pin = Math.max(pin, a);
+                    if (obstacle[(cz - 1) * W + cx]) pin = Math.max(pin, b);
+                    if (obstacle[cz * W + cx - 1]) pin = Math.max(pin, c);
+                    if (obstacle[cz * W + cx]) pin = Math.max(pin, d);
+                }
+                if (pin != Integer.MIN_VALUE) {
+                    if (max - min >= o.cliff()) sharp[i] = true;
+                    else corner[i] = pin;
+                    continue;
+                }
                 int rock = (rocky[(cz - 1) * W + cx - 1] ? 1 : 0) + (rocky[(cz - 1) * W + cx] ? 1 : 0)
                         + (rocky[cz * W + cx - 1] ? 1 : 0) + (rocky[cz * W + cx] ? 1 : 0);
                 float blockyChance = o.blockyPatches() + o.rockSharpness() * rock / 4f;

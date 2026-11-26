@@ -22,6 +22,8 @@ public final class RipenTags {
     public static final TagKey<Block> ROCKY = block("rocky");
     /** Materials that never ripen even if registered (e.g. to switch one off with a data pack). */
     public static final TagKey<Block> NEVER = block("never");
+    /** Things standing on the ground (logs, mushroom blocks, pumpkins): the column counts at the ground below them. */
+    public static final TagKey<Block> STANDS_ON_GROUND = block("stands_on_ground");
 
     /**
      * Structures built for ripened ground: the ground right under their pieces stays full (doors, beds,

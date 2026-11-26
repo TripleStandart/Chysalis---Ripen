@@ -79,9 +79,13 @@ public class TerrainBlock extends Block {
         return n + (s - n) * v;
     }
 
-    /** Quantises a height in bits (relative to the block's bottom) to a corner step 0..4. */
+    /**
+     * Quantises a height in bits (relative to the block's bottom) to a corner step 0..4, rounding halves down
+     * (a 2-bit snow layer stays 0, not a quarter block: no snow or slabs raised above what was there).
+     */
     public static int step(int bits) {
-        return Math.max(0, Math.min(STEPS, Math.round(bits / (16f / STEPS))));
+        int q = 16 / STEPS;
+        return Math.max(0, Math.min(STEPS, Math.floorDiv(bits + q / 2 - 1, q)));
     }
 
     public BlockState withCorners(int nw, int ne, int sw, int se) {
@@ -109,6 +113,15 @@ public class TerrainBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shape(state);
+    }
+
+    /**
+     * Support counts as a full block: mobs spawn on slopes, The Veiled and other mods find standing spots,
+     * snow, torches and plants hold on top (collision and the outline keep the real shape).
+     */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.block();
     }
 
     @Override

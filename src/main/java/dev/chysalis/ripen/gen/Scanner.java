@@ -63,6 +63,8 @@ public final class Scanner {
         if (top == ColumnSource.UNKNOWN) return;
         int stop = Math.max(src.minY(), top - 1 - cfg.scan_depth);
         BlockState above = null; // the block right above the current one, if it was looked through
+        boolean standing = false; // something (log, mushroom block) stands on this column's ground
+        int standingY = 0;
         for (int y = top - 1; y >= stop; y--) {
             BlockState s = src.get(x, y, z);
             if (s.isAir()) {
@@ -86,7 +88,7 @@ public final class Scanner {
                     out.material = partial;
                     out.partial = true;
                     out.rocky = partial.defaultBlockState().is(RipenTags.ROCKY);
-                    out.eligible = above == null || plantRule(above, cfg) > 0;
+                    out.eligible = !standing && (above == null || plantRule(above, cfg) > 0);
                     out.clearAbove = above != null && plantRule(above, cfg) == 2;
                     return;
                 }
@@ -123,6 +125,14 @@ public final class Scanner {
                     return;
                 }
             }
+            if (s.is(RipenTags.STANDS_ON_GROUND) && !s.hasBlockEntity()) {
+                // a log, mushroom block or pumpkin standing on the ground: the column counts at the ground's height
+                // (neighbours meet the ground under it), and the ground under it stays full
+                if (!standing) standingY = y;
+                standing = true;
+                above = s;
+                continue;
+            }
             out.eff = y;
             out.top16 = (y + 1) * 16;
             if (s.hasBlockEntity() || s.is(RipenTags.NEVER)) return;
@@ -135,6 +145,7 @@ public final class Scanner {
             out.y = y;
             out.material = material;
             out.rocky = s.is(RipenTags.ROCKY);
+            if (standing) return; // stays full under the log / mushroom (not eligible)
             if (above == null) {
                 out.eligible = true;
             } else {
@@ -147,6 +158,11 @@ public final class Scanner {
                     default -> { }
                 }
             }
+            return;
+        }
+        if (standing) { // a tall trunk: its ground is out of reach, the column counts as high as the trunk (a wall)
+            out.eff = standingY;
+            out.top16 = (standingY + 1) * 16;
             return;
         }
         out.eff = stop; // nothing to stand on within reach (deep ravine): low

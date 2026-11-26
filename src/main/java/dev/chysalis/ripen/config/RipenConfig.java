@@ -67,7 +67,7 @@ public final class RipenConfig {
      */
     // catalogue blocks: "fast" (corners joined into 1-2 triangles), "smooth" (2x2 curved grid, default),
     // "smooth_fine" (4x4), "terraced" (quarter-block steps), "chunky" (half-block steps, potato friendly);
-    // "bits" only changes precise (recipe) blocks.
+    // "bits" (every bit column, like Chysalis' own blocks; most polygons).
     public String render_style = "smooth";
     /**
      * Client (global): sides of grass blocks (vanilla grass and Ripen's grass terrain). "natural" (default): grass
