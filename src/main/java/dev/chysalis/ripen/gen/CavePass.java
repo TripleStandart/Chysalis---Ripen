@@ -52,6 +52,7 @@ final class CavePass {
             int yA = Math.max(minY + 1, sy << 4), yB = (sy << 4) + 15;
             for (int j = 0; j < 256; j++) {
                 int x = x0 + (j & 15), z = z0 + (j >> 4);
+                if (limit[j] == Integer.MIN_VALUE) continue;
                 int lim = Math.min(yB, limit[j] - 1);
                 for (int y = yA; y <= lim; y++) {
                     BlockState s = src.get(x, y, z);

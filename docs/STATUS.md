@@ -1,8 +1,38 @@
-# Chysalis - Ripen: status (v0.4.6, 2026-11-26)
+# Chysalis - Ripen: status (v0.5.0, 2026-11-27)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.5.0 (water, plants, caves, overhangs; tree groundwork)
+User test (20 screenshots): overhangs, weeds (short / tall grass, with Propagate) and dripstone blocking the shaping,
+caves untouched, no fluid-logging, request for detailed trees.
+- Plants: growth into the space above the ground goes bottom-up and stops at the first cell it can't use (nothing
+  floats over a plant or anything else any more; the old loop skipped the plant cell and filled the cell above it).
+  A kept single plant (Propagate, seagrass) whose cell the ground grows into moves up onto the grown block; tall
+  grass / tall seagrass are removed; vines, kelp and anything else stop the growth.
+- See-through additions (`#ripen:see_through`): pointed dripstone and every `SpeleothemBlock`, carpets, moss carpets,
+  big dripleaf, sea pickles, amethyst buds, azaleas. Cactus counts as standing on the ground.
+- Fluid-logging: `TerrainBlock` has `fluid` = none / water / lava (`TerrainFluid`, `BucketPickup` +
+  `LiquidBlockContainer`: buckets, flowing fluids, ticks on updates; lava-logged blocks glow 15). 1 875 states per
+  material (was 625).
+- Underwater (`underwater`, `lava`, default on): the scan looks through water / lava (and kelp, seagrass) down to
+  the bed (scan depth counted from the surface); beds and shores are shaped; cut and grown cells at or below the
+  surface hold the fluid, empty ones become source blocks. Shores take the level of a neighbouring lake / sea surface
+  (source blocks only, so streams down a hill don't spread). Ground floating on a fluid (ice sheets) is left alone.
+  Kelp, seagrass, corals, sea pickles (`#ripen:rests_underwater`) stay on shaped beds. Precise (recipe) storage
+  leaves underwater blocks as they are (Chysalis blocks can't hold water).
+- Caves (`caves`, `cave_roofs`, `cave_roughness`, default on, catalogue storage): `CavePass`, purely local per
+  block (8 neighbours, one block up / down): floors round off at steps and curve up into walls (growing only with
+  2 free blocks above), roofs get rough rounded hanging shapes (`CeilingBlock`, `ripen:ceiling/<rock>`, 16 rock
+  materials, 625 states each, drawn by the floor mesher through a flip transform). Ores (`#c:ores` in never),
+  structures, fluids nearby and block entities are skipped; sections that are all rock or all air are skipped.
+  Stays 3 blocks below the surface pass. Stalactites as shapes and holes in roofs: not yet (needs a cone shape).
+- Overhangs: catalogue blocks drew their whole underside even where the block is empty (a block grown over a slope
+  is empty along its low edge): a paper-thin lip with the material's underside (dirt under grass). The underside is
+  now drawn only under the filled part (per 4x4 column, or per step cell).
+- Trees: plan in `docs/PLAN_TREES.md`; config keys `trees`, `tree_felling`, `tree_fallen_bits` exist (no effect yet).
+- CI: artifact uploads may fail (quota) without failing the build; screenshots are printed as base64 in the log.
 
 ## 0.4.6 (edges, snow, spawning)
 User test (snowy taiga, BOP fallen logs with shelf mushrooms, Propagate): triangular walls next to logs, mushrooms and

@@ -82,11 +82,14 @@ public class RipenClientGameTest implements FabricClientGameTest {
             s.runCommand("fill " + (px + 7) + " 201 7 " + (px + 8) + " 201 8 minecraft:sand");
             s.runCommand("setblock " + (px + 4) + " 200 7 minecraft:seagrass");
             s.runCommand("setblock " + (px + 11) + " 200 9 minecraft:seagrass");
-            s.runCommand("ripen area 1");
+            s.runCommand("execute at @p run ripen area 1"); // the server console sits at the origin
             s.runCommand("fill " + (px - 3) + " 203 -3 " + (px - 1) + " 203 -1 minecraft:glass");
-            s.runCommand("tp @p " + (px - 1.5) + " 204 " + (-1.5) + " -45 35");
+            s.runCommand("tp @p " + (px - 1.5) + " 204 " + (-1.5) + " -45 30");
             context.waitTicks(100);
             context.takeScreenshot("ripen_pond");
+            s.runCommand("tp @p " + (px + 2.5) + " 200.3 2.5 -45 12"); // under water, towards the mound
+            context.waitTicks(60);
+            context.takeScreenshot("ripen_pond_underwater");
 
             // a cave (0.5.0): a room inside solid stone with a stepped floor, rounded floor edges and rough roof
             int cx = 96;
@@ -98,7 +101,7 @@ public class RipenClientGameTest implements FabricClientGameTest {
             s.runCommand("fill " + (cx + 2) + " 196 2 " + (cx + 7) + " 196 14 minecraft:stone");
             s.runCommand("fill " + (cx + 2) + " 197 2 " + (cx + 4) + " 197 14 minecraft:andesite");
             s.runCommand("fill " + (cx + 9) + " 202 2 " + (cx + 14) + " 202 7 minecraft:stone");
-            s.runCommand("ripen area 1");
+            s.runCommand("execute at @p run ripen area 1"); // the server console sits at the origin
             s.runCommand("tp @p " + (cx + 13.5) + " 197 " + 13.5 + " 135 5");
             context.waitTicks(100);
             context.takeScreenshot("ripen_cave");
