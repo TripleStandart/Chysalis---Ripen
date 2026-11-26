@@ -43,6 +43,10 @@ public final class RipenCommands {
                 dispatcher.register(Commands.literal("ripen")
                         .then(Commands.literal("inspect").executes(ctx -> inspect(ctx.getSource())))
                         .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
+                        .then(Commands.literal("stats").executes(ctx -> {
+                            say(ctx.getSource(), "Ripen world generation " + dev.chysalis.ripen.gen.Timing.summary());
+                            return 1;
+                        }))
                         .then(Commands.literal("area").requires(RipenCommands::gm)
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(0, 8))
                                         .executes(ctx -> area(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"), false))))

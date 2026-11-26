@@ -70,9 +70,11 @@ public final class RipenPass {
     /** Start of the LIGHT step: ripen a freshly generated chunk. */
     public static void ripenGenerated(ServerLevel level, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk) {
         if (!(chunk instanceof ProtoChunk) || chunk instanceof ImposterProtoChunk) return;
+        long t0 = System.nanoTime();
         try {
             ripenGeneratedChunk(level, cache, chunk);
         } finally {
+            Timing.record(System.nanoTime() - t0);
             try {
                 RipenEvents.CHUNK_FINISHED.invoker().onChunkFinished(level, chunk);
             } catch (Throwable t) {
