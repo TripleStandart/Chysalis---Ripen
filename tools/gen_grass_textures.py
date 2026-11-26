@@ -35,12 +35,19 @@ def render(ts, n):
             px[xx, yy] = (g, g, g, 255)
     return img
 
+VARIANTS = 3  # different tuft layouts per level, picked per block side
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    ts = tufts(20261126)
-    for level, n in COUNTS.items():
-        render(ts, n).save(os.path.join(OUT, f'grass_side_{level}.png'))
-    print('wrote', len(COUNTS), 'overlays to', os.path.normpath(OUT))
+    for v in range(VARIANTS):
+        ts = tufts(20261126 + 7919 * v)
+        for level, n in COUNTS.items():
+            render(ts, n).save(os.path.join(OUT, f'grass_side_{level}_{v}.png'))
+    for level in COUNTS:  # the unsuffixed names of 0.4.1
+        old = os.path.join(OUT, f'grass_side_{level}.png')
+        if os.path.exists(old):
+            os.remove(old)
+    print('wrote', VARIANTS * len(COUNTS), 'overlays to', os.path.normpath(OUT))
 
 if __name__ == '__main__':
     main()

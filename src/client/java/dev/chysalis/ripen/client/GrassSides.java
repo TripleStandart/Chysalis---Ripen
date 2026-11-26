@@ -27,7 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 final class GrassSides {
     private GrassSides() {}
 
-    private static final TextureAtlasSprite[] SPRITES = new TextureAtlasSprite[4];
+    static final int VARIANTS = 3;
+    private static final TextureAtlasSprite[][] SPRITES = new TextureAtlasSprite[4][VARIANTS];
     private static volatile boolean loaded, warned;
 
     static void clear() {
@@ -43,17 +44,18 @@ final class GrassSides {
         return material.is(Blocks.GRASS_BLOCK);
     }
 
-    private static TextureAtlasSprite sprite(int level) {
+    private static TextureAtlasSprite sprite(int level, int variant) {
         if (!loaded) {
             synchronized (SPRITES) {
                 if (!loaded) {
                     var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
-                    for (int l = 1; l <= 3; l++) SPRITES[l] = atlas.getSprite(Ripen.id("block/grass_side_" + l));
+                    for (int l = 1; l <= 3; l++)
+                        for (int v = 0; v < VARIANTS; v++) SPRITES[l][v] = atlas.getSprite(Ripen.id("block/grass_side_" + l + "_" + v));
                     loaded = true;
                 }
             }
         }
-        return SPRITES[level];
+        return SPRITES[level][variant];
     }
 
     // ---- level ------------------------------------------------------------------------------------
@@ -110,16 +112,17 @@ final class GrassSides {
 
     /** Vertical quad on face d between edge points a and b (see {@link Faces#sideQuad}) at the given level. */
     static void side(QuadEmitter e, Mesh grassFaces, Direction d, float[] a, float[] b, float ta, float tb, float ba, float bb,
-                     int level, boolean flip) {
+                     int level, int variant) {
         boolean swap = d == Direction.NORTH || d == Direction.EAST;
         float[] L = swap ? b : a, R = swap ? a : b;
         float tl = swap ? tb : ta, tr = swap ? ta : tb, bl = swap ? bb : ba, br = swap ? ba : bb;
         float[] q = {L[0], tl, L[1], L[0], bl, L[1], R[0], br, R[1], R[0], tr, R[1]};
-        face(e, grassFaces, d, q, level, flip);
+        face(e, grassFaces, d, q, level, variant);
     }
 
     /** A side polygon (4 vertices, vanilla order of face d) of a grass block at the given level. */
-    static void face(QuadEmitter e, Mesh grassFaces, Direction d, float[] p, int level, boolean flip) {
+    static void face(QuadEmitter e, Mesh grassFaces, Direction d, float[] p, int level, int variant) {
+        boolean flip = variant >= VARIANTS;
         Mesh[] t = templates(grassFaces, d);
         Mesh dirt = t[0], top = t[1], overlay = t[2];
         if (overlay == null && level > 0 && level < 4) level = level >= 2 ? 4 : 0; // resource pack without an overlay
@@ -130,7 +133,7 @@ final class GrassSides {
         if (dirt != null) put(e, dirt, d, p, null, false);
         if (level <= 0 || overlay == null) return;
         try {
-            TextureAtlasSprite s = sprite(level);
+            TextureAtlasSprite s = sprite(level, variant % VARIANTS);
             put(e, overlay, d, p, new float[]{s.getU0(), s.getU1(), s.getV0(), s.getV1()}, flip);
         } catch (RuntimeException ex) {
             if (!warned) {
@@ -201,10 +204,10 @@ final class GrassSides {
         });
     }
 
-    /** Per-position variation (mirrors the tuft pattern so neighbours don't repeat exactly). */
-    static boolean flip(BlockPos pos, Direction d) {
-        long h = pos.asLong() * 0x9E3779B97F4A7C15L + d.ordinal();
-        return ((h >>> 29) & 1) != 0;
+    /** Per-position variation: one of 3 tuft layouts, mirrored or not (0..5), so neighbours never repeat exactly. */
+    static int variant(BlockPos pos, Direction d) {
+        long h = (pos.asLong() + d.ordinal()) * 0x9E3779B97F4A7C15L;
+        return (int) Long.remainderUnsigned(h >>> 17, 2L * VARIANTS);
     }
 
     private static float clamp01(float f) {

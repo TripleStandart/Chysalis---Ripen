@@ -46,7 +46,7 @@ final class GrassModel extends WrapperBlockStateModel {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 if (cullTest.test(d)) continue;
                 GrassSides.side(emitter, faces, d, Faces.edgePoint(d, 0f), Faces.edgePoint(d, 1f), 1f, 1f, 0f, 0f,
-                        GrassSides.level(view, pos, d), GrassSides.flip(pos, d));
+                        GrassSides.level(view, pos, d), GrassSides.variant(pos, d));
             }
         } catch (Throwable t) {
             if (!warned) {

@@ -1,8 +1,15 @@
-# Chysalis - Ripen: status (v0.4.1, 2026-11-26)
+# Chysalis - Ripen: status (v0.4.2, 2026-11-26)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.4.2 (texture variation)
+- Catalogue terrain: each block's textures get one of 8 orientations from its position (tops rotate and mirror,
+  sides mirror), like vanilla's random rotations; cached tops per (state, orientation) (`Faces.ORIENT`).
+- Natural grass sides: 3 tuft layouts per level x mirrored = 6 looks per side (`grass_side_<level>_<variant>.png`).
+- Seams between materials (stone / dirt): not done here. Better Blending (CurseForge, MIT, 26.3 Fabric, needs a terrain
+  renderer such as Sodium) does exactly this; to be tested with Chysalis / Ripen blocks in game.
 
 ## 0.4.1 (natural grass sides)
 - Client setting `grass_sides` (natural / vanilla). Vanilla grass blocks (not snowy, `GrassModel` wraps the model and

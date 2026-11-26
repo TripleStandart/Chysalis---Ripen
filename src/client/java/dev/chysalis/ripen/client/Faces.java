@@ -11,6 +11,23 @@ import net.minecraft.core.Direction;
 final class Faces {
     private Faces() {}
 
+    /** Texture orientation of the block being emitted (0..7: rotation in bits 0-1, mirror in bit 2). */
+    static final ThreadLocal<Integer> ORIENT = ThreadLocal.withInitial(() -> 0);
+
+    /** Applies the orientation to face coordinates (fu, fv in 0..1): tops/bottoms rotate and mirror, sides only mirror. */
+    private static float[] orient(Direction d, float fu, float fv) {
+        int o = ORIENT.get();
+        if (o == 0) return new float[]{fu, fv};
+        if ((o & 4) != 0) fu = 1 - fu;
+        if (d.getAxis().isHorizontal()) return new float[]{fu, fv}; // sides keep their up direction
+        return switch (o & 3) {
+            case 1 -> new float[]{1 - fv, fu};
+            case 2 -> new float[]{1 - fu, 1 - fv};
+            case 3 -> new float[]{fv, 1 - fu};
+            default -> new float[]{fu, fv};
+        };
+    }
+
     /** Point on the edge of face d at parameter t (0..1), as (u, v) on the top plane. */
     static float[] edgePoint(Direction d, float t) {
         return switch (d) {
@@ -61,8 +78,9 @@ final class Faces {
                     case WEST -> { fu = pz; fv = top - py; }
                     default -> { fu = 1 - pz; fv = top - py; }
                 }
+                float[] f = orient(d, clamp01(fu), clamp01(fv));
                 e.pos(i, px, py, pz);
-                e.uv(i, u0 + (u1 - u0) * clamp01(fu), v0 + (v1 - v0) * clamp01(fv));
+                e.uv(i, u0 + (u1 - u0) * f[0], v0 + (v1 - v0) * f[1]);
             }
             e.nominalFace(d);
             e.cullFace(null);
