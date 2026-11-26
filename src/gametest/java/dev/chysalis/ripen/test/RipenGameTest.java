@@ -123,7 +123,10 @@ public class RipenGameTest {
         int[] c = TerrainBlock.corners(north);
         check(h, c[0] < c[2] && c[1] < c[3], "north edge should slope down to the north, corners " + java.util.Arrays.toString(c));
         check(h, !h.getLevel().getBlockState(h.absolutePos(new BlockPos(3, 2, 2))).hasBlockEntity(), "no block entity");
-        check(h, h.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.GRASS_BLOCK), "middle should stay full");
+        // a small plateau gets rounded as a whole: the middle may be shaped too, but stays higher than the edge
+        double mid = RipenApi.surfaceY(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 3)), 0.5, 0.5);
+        double edge = RipenApi.surfaceY(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2)), 0.5, 0.5);
+        check(h, !h.getBlockState(new BlockPos(3, 2, 3)).isAir() && mid > edge, "middle should stay higher than the edge");
         check(h, h.getBlockState(new BlockPos(3, 1, 3)).is(Blocks.GRASS_BLOCK), "ground below the plateau must not change");
         double top = RipenApi.surfaceY(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2)), 0.5, 0.5) - h.absolutePos(new BlockPos(3, 2, 2)).getY();
         check(h, top > 0.2 && top < 1.0, "surface in the middle of the edge should be part way up, is " + top);
