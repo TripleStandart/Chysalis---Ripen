@@ -212,7 +212,8 @@ Ideas for the planned add-ons: trees "Burgeon" or "Tendril", structures "Graft" 
 - **Plants:** `auto` = with Propagate keep `#ripen:rests_on_slope` (Propagate lowers them), without it
   remove `#ripen:clear_on_slope` (short grass, fern, ...) and keep blocks under anything else full.
   Trees (logs) count as obstacles (neighbours don't slope towards a trunk), leaves are looked through.
-- **Fluids:** a fluid surface counts as that column's height, so nothing slopes towards water at its level.
+- **Fluids:** Carved and Smooth: a fluid surface counts as that column's height. Chiseled (0.5.0): beds and shores
+  are shaped under the fluid, fluid-logged catalogue blocks hold it.
 - **Rendering:** `RipenModel` (WrapperBlockStateModel) over the material's own block model (blockstate file
   points at `minecraft:block/<material>`, so particles are right and a failing mesher falls back to a full
   block). `RipenMesher` emits ~6 quads from the material's faces captured once per material as a Fabric
@@ -265,10 +266,13 @@ Client game test: screenshots of natural terrain at spawn (real world-gen hook) 
 
 ## Known gaps / next
 - Small steps where a 1:2 / 1:4 run ends beside a 1:1 slope (transition shapes would fix it).
-- Only the top surface ripens (caves, overhang floors and cliff faces stay vanilla).
+- Cliff faces and overhang undersides stay vanilla (caves: floors and roofs since 0.5.0, see above).
+- Verified for 0.5.0 on CI: 11 server game tests (incl. underwater mound holds water / no dry pockets, seagrass moves
+  up, nothing grows over a kept plant, cave floor step rounded) and client screenshots of a pond and a cave room
+  (rounded floor steps, rough roof). Not verified: generation time with caves on in a real world, ocean beds at
+  scale, lava lakes, Sodium's fluid rendering of fluid-logged blocks.
 - Ripened grass doesn't spread / turn to dirt; no snow layers form on slopes; no mob spawns on slopes
   (top face isn't sturdy). Bone meal on ripened grass does nothing.
-- Not waterloggable (beach slopes into water stay full at water level).
 - Modded `extra_materials` have no blockstate file (missing-model warning; drawing still works) and no
   generated tags (add them with a data pack).
 - Chunk-pipeline mods (C2ME etc.) may skip the LIGHT hook; `/ripen area` is the fallback.
