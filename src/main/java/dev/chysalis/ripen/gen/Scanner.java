@@ -38,6 +38,12 @@ public final class Scanner {
         public int top16;
         /** The top block is a slab or snow layer standing for {@link #material} (it gets replaced). */
         public boolean partial;
+        /** Water or lava above the ground (chiseled algorithm with underwater / lava on), else NONE. */
+        public dev.chysalis.ripen.block.TerrainFluid fluid;
+        /** y of the topmost fluid block (valid if {@link #fluid} is not NONE). */
+        public int fluidTop;
+        /** The topmost fluid block is a source (a lake or sea surface, not a stream running down a hill). */
+        public boolean fluidSource;
 
         void reset() {
             eff = Planner.UNKNOWN;
@@ -49,6 +55,9 @@ public final class Scanner {
             recipe = false;
             top16 = dev.chysalis.ripen.core.SurfacePlanner.UNKNOWN;
             partial = false;
+            fluid = dev.chysalis.ripen.block.TerrainFluid.NONE;
+            fluidTop = 0;
+            fluidSource = false;
         }
     }
 
@@ -71,7 +80,40 @@ public final class Scanner {
                 above = null;
                 continue;
             }
+            if (s.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock tb && !tb.hanging()) {
+                // catalogue terrain (already ripened): its surface counts, it doesn't ripen again
+                int[] c = dev.chysalis.ripen.block.TerrainBlock.corners(s);
+                out.eff = y;
+                out.y = y;
+                out.top16 = y * 16 + Math.round((c[0] + c[1] + c[2] + c[3]) / 4f);
+                out.material = tb.material();
+                out.recipe = true;
+                return;
+            }
             if (!s.getFluidState().isEmpty()) {
+                // chiseled algorithm: look through water / lava (and seagrass, kelp) down to the bed
+                var f = chiseledMode ? dev.chysalis.ripen.block.TerrainFluid.of(s.getFluidState().getType())
+                        : dev.chysalis.ripen.block.TerrainFluid.NONE;
+                boolean through = f == dev.chysalis.ripen.block.TerrainFluid.WATER ? cfg.underwater
+                        : f == dev.chysalis.ripen.block.TerrainFluid.LAVA && cfg.lava;
+                boolean liquid = s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock
+                        || s.is(net.minecraft.world.level.block.Blocks.BUBBLE_COLUMN);
+                boolean plant = !liquid && s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+                if (through && (liquid || plant) && (out.fluid == dev.chysalis.ripen.block.TerrainFluid.NONE || out.fluid == f)) {
+                    if (out.fluid == dev.chysalis.ripen.block.TerrainFluid.NONE) {
+                        out.fluid = f;
+                        out.fluidTop = y;
+                        out.fluidSource = s.getFluidState().isSource();
+                        stop = Math.max(src.minY(), y - 1 - cfg.scan_depth); // the bed may be deep below the surface
+                    }
+                    above = liquid ? null : s;
+                    continue;
+                }
+                if (out.fluid != dev.chysalis.ripen.block.TerrainFluid.NONE) { // something waterlogged on the bed: keep it
+                    out.eff = y;
+                    out.top16 = (y + 1) * 16;
+                    return;
+                }
                 out.eff = y; // water / lava surface (or a waterlogged block): never drop towards it
                 out.top16 = (y + 1) * 16;
                 return;
@@ -93,19 +135,10 @@ public final class Scanner {
                     return;
                 }
             }
-            if (s.is(RipenTags.SEE_THROUGH) || s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) {
+            if (s.is(RipenTags.SEE_THROUGH) || s.getBlock() instanceof net.minecraft.world.level.block.SpeleothemBlock
+                    || s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) {
                 above = s;
                 continue;
-            }
-            if (s.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock tb) {
-                // catalogue terrain (already ripened): its surface counts, it doesn't ripen again
-                int[] c = dev.chysalis.ripen.block.TerrainBlock.corners(s);
-                out.eff = y;
-                out.y = y;
-                out.top16 = y * 16 + Math.round((c[0] + c[1] + c[2] + c[3]) / 4f);
-                out.material = tb.material();
-                out.recipe = true;
-                return;
             }
             Block material = s.getBlock() instanceof RipenedBlock r ? r.material() : s.getBlock();
             if (isChiseled(s)) {
@@ -136,6 +169,8 @@ public final class Scanner {
             out.eff = y;
             out.top16 = (y + 1) * 16;
             if (s.hasBlockEntity() || s.is(RipenTags.NEVER)) return;
+            // ground floating on water or lava (ice sheets, a thin crust): left alone
+            if (chiseledMode && !src.get(x, y - 1, z).getFluidState().isEmpty()) return;
             boolean known = RipenBlocks.forMaterial(material) != null;
             if (!known && !(chiseledMode && natural(s))) return;
             // shape catalogue storage: only materials with a catalogue block (no block entities during world generation)
@@ -163,6 +198,11 @@ public final class Scanner {
         if (standing) { // a tall trunk: its ground is out of reach, the column counts as high as the trunk (a wall)
             out.eff = standingY;
             out.top16 = (standingY + 1) * 16;
+            return;
+        }
+        if (out.fluid != dev.chysalis.ripen.block.TerrainFluid.NONE) { // a bed out of reach: the surface counts, as before
+            out.eff = out.fluidTop;
+            out.top16 = (out.fluidTop + 1) * 16;
             return;
         }
         out.eff = stop; // nothing to stand on within reach (deep ravine): low
@@ -219,7 +259,10 @@ public final class Scanner {
 
     /** 0 = keep the block full, 1 = ripen and keep the plant, 2 = ripen and remove the plant. */
     private static int plantRule(BlockState plant, RipenConfig cfg) {
-        if (!plant.getFluidState().isEmpty()) return 0;
+        if (!plant.getFluidState().isEmpty() && !cfg.underwater) return 0;
+        if ("keep_full".equals(cfg.plants)) return 0;
+        // kelp, seagrass, corals: they keep standing on the shaped bed (its support counts as a full block)
+        if (!plant.getFluidState().isEmpty() && plant.is(RipenTags.RESTS_UNDERWATER)) return 1;
         boolean clear = plant.is(RipenTags.CLEAR_ON_SLOPE);
         return switch (cfg.plants) {
             case "remove" -> clear ? 2 : 0;

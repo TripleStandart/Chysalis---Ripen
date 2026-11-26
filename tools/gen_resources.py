@@ -8,6 +8,10 @@ import json, os
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources')
 
+# materials with a ceiling (cave roof) block; keep in step with RipenBlocks.CEILING_MATERIALS
+CEILING = ['stone', 'deepslate', 'andesite', 'diorite', 'granite', 'tuff', 'calcite', 'dripstone_block', 'sandstone',
+           'red_sandstone', 'netherrack', 'blackstone', 'basalt', 'end_stone', 'dirt', 'packed_ice']
+
 TERRACOTTA = ['terracotta'] + [c + '_terracotta' for c in (
     'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black').split()]
 
@@ -55,22 +59,35 @@ def main():
         for t in [f'mineable/{tool}'] + extra:
             tags.setdefault(t, []).append(rid)
             tags.setdefault(t, []).append('ripen:terrain/' + mat)
+            if mat in CEILING:
+                tags.setdefault(t, []).append('ripen:ceiling/' + mat)
+        if mat in CEILING:
+            write(f'assets/ripen/blockstates/ceiling/{mat}.json', {'variants': {'': {'model': f'minecraft:block/{mat}'}}})
     for t, ids in sorted(tags.items()):
         write(f'data/minecraft/tags/block/{t}.json', {'replace': False, 'values': [opt(i) for i in ids]})
     write('data/ripen/tags/block/ripened.json', {'replace': False, 'values': [opt('ripen:' + m) for m in MATERIALS]})
     write('data/ripen/tags/block/terrain.json', {'replace': False, 'values': [opt('ripen:terrain/' + m) for m in MATERIALS]})
+    write('data/ripen/tags/block/ceiling.json', {'replace': False, 'values': [opt('ripen:ceiling/' + m) for m in CEILING]})
 
     # Steering tags (data packs and other mods can add to them)
     write('data/ripen/tags/block/see_through.json', {'replace': False, 'values': [
-        '#minecraft:leaves', opt('minecraft:bamboo'), opt('minecraft:cobweb'), opt('minecraft:mangrove_roots')]})
+        '#minecraft:leaves', opt('minecraft:bamboo'), opt('minecraft:cobweb'), opt('minecraft:mangrove_roots'),
+        # small things with collision that are not ground (Ripen 0.5.0): dripstone, carpets, dripleaves, pickles
+        opt('minecraft:pointed_dripstone'), opt('#minecraft:wool_carpets'), opt('minecraft:moss_carpet'),
+        opt('minecraft:pale_moss_carpet'), opt('minecraft:big_dripleaf'), opt('minecraft:sea_pickle'),
+        opt('minecraft:amethyst_cluster'), opt('minecraft:large_amethyst_bud'), opt('minecraft:medium_amethyst_bud'),
+        opt('minecraft:small_amethyst_bud'), opt('minecraft:azalea'), opt('minecraft:flowering_azalea')]})
     clear = ['short_grass', 'fern', 'dead_bush', 'short_dry_grass', 'tall_dry_grass', 'leaf_litter', 'bush',
-             'pink_petals', 'wildflowers']
+             'pink_petals', 'wildflowers', 'moss_carpet', 'pale_moss_carpet']
     write('data/ripen/tags/block/clear_on_slope.json', {'replace': False,
                                                         'values': [opt('#minecraft:replaceable'), opt('#minecraft:small_flowers')]
                                                                   + [opt('minecraft:' + c) for c in clear]})
     write('data/ripen/tags/block/rests_on_slope.json', {'replace': False, 'values': [
         opt('#ripen:clear_on_slope'), opt('#minecraft:small_flowers'), opt('minecraft:brown_mushroom'),
         opt('minecraft:red_mushroom'), opt('minecraft:firefly_bush')]})
+    write('data/ripen/tags/block/rests_underwater.json', {'replace': False, 'values': [
+        opt('minecraft:kelp'), opt('minecraft:kelp_plant'), opt('minecraft:seagrass'), opt('minecraft:tall_seagrass'),
+        opt('minecraft:sea_pickle'), opt('#minecraft:corals')]})
     write('data/ripen/tags/block/rocky.json', {'replace': False, 'values': [
         '#minecraft:base_stone_overworld', '#minecraft:terracotta', opt('minecraft:sandstone'),
         opt('minecraft:red_sandstone'), opt('minecraft:calcite'), opt('minecraft:dripstone_block'),

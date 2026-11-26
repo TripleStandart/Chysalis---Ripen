@@ -1,0 +1,69 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:ceiling/stone",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/andesite",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/granite",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/tuff",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/calcite",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/dripstone_block",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/red_sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/netherrack",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/blackstone",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/end_stone",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/packed_ice",
+      "required": false
+    }
+  ]
+}

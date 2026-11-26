@@ -18,6 +18,10 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/dirt",
+      "required": false
+    },
+    {
       "id": "ripen:coarse_dirt",
       "required": false
     },

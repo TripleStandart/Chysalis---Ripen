@@ -24,6 +24,8 @@ public final class RipenTags {
     public static final TagKey<Block> NEVER = block("never");
     /** Things standing on the ground (logs, mushroom blocks, pumpkins): the column counts at the ground below them. */
     public static final TagKey<Block> STANDS_ON_GROUND = block("stands_on_ground");
+    /** Water plants that stay on a shaped bed (kelp, seagrass, corals, sea pickles). */
+    public static final TagKey<Block> RESTS_UNDERWATER = block("rests_underwater");
 
     /**
      * Structures built for ripened ground: the ground right under their pieces stays full (doors, beds,

@@ -23,26 +23,107 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Chysalis 0.6.0+ tools read it as bits of the material (see {@link TerrainBits}); the first edit turns it
  * into a normal chiseled block. Copies the material's properties, loot, name and tags, like {@link RipenedBlock}.
  */
-public class TerrainBlock extends Block {
+public class TerrainBlock extends Block implements net.minecraft.world.level.block.BucketPickup,
+        net.minecraft.world.level.block.LiquidBlockContainer {
     public static final int STEPS = 4;
     public static final IntegerProperty NW = IntegerProperty.create("nw", 0, STEPS);
     public static final IntegerProperty NE = IntegerProperty.create("ne", 0, STEPS);
     public static final IntegerProperty SW = IntegerProperty.create("sw", 0, STEPS);
     public static final IntegerProperty SE = IntegerProperty.create("se", 0, STEPS);
 
+    /** Water or lava held in the empty part of the block (fluid-logging, like waterlogged slabs). */
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<TerrainFluid> FLUID =
+            net.minecraft.world.level.block.state.properties.EnumProperty.create("fluid", TerrainFluid.class);
+
     private static final VoxelShape[] SHAPES = new VoxelShape[625];
+    private static final VoxelShape[] HANGING = new VoxelShape[625];
 
     private final Block material;
 
     public TerrainBlock(Block material, Properties properties) {
         super(properties);
         this.material = material;
-        registerDefaultState(stateDefinition.any().setValue(NW, 2).setValue(NE, 2).setValue(SW, 2).setValue(SE, 2));
+        BlockState d = stateDefinition.any().setValue(NW, 2).setValue(NE, 2).setValue(SW, 2).setValue(SE, 2);
+        if (d.hasProperty(FLUID)) d = d.setValue(FLUID, TerrainFluid.NONE);
+        registerDefaultState(d);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(NW, NE, SW, SE);
+        if (!hanging()) builder.add(FLUID); // ceilings stay dry (fewer block states)
+    }
+
+    /** True for the ceiling variant (cave roofs): the shape hangs from the top of the block. */
+    public boolean hanging() {
+        return false;
+    }
+
+    // ---- fluid-logging ------------------------------------------------------------------------------
+
+    @Override
+    protected net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        if (!state.hasProperty(FLUID)) return super.getFluidState(state);
+        return switch (state.getValue(FLUID)) {
+            case WATER -> net.minecraft.world.level.material.Fluids.WATER.getSource(false);
+            case LAVA -> net.minecraft.world.level.material.Fluids.LAVA.getSource(false);
+            default -> super.getFluidState(state);
+        };
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level,
+                                     net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, net.minecraft.core.Direction dir,
+                                     BlockPos neighborPos, BlockState neighbor, net.minecraft.util.RandomSource random) {
+        TerrainFluid f = fluid(state);
+        if (f != TerrainFluid.NONE) {
+            var fluid = f.fluid();
+            ticks.scheduleTick(pos, fluid, fluid.getTickDelay(level));
+        }
+        return super.updateShape(state, level, ticks, pos, dir, neighborPos, neighbor, random);
+    }
+
+    @Override
+    public boolean canPlaceLiquid(net.minecraft.world.entity.LivingEntity owner, BlockGetter level,
+                                  BlockPos pos, BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+        return state.hasProperty(FLUID) && state.getValue(FLUID) == TerrainFluid.NONE && TerrainFluid.of(fluid) != TerrainFluid.NONE;
+    }
+
+    @Override
+    public boolean placeLiquid(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state,
+                               net.minecraft.world.level.material.FluidState fluidState) {
+        TerrainFluid f = TerrainFluid.of(fluidState.getType());
+        if (!state.hasProperty(FLUID) || state.getValue(FLUID) != TerrainFluid.NONE || f == TerrainFluid.NONE) return false;
+        if (!level.isClientSide()) {
+            level.setBlock(pos, state.setValue(FLUID, f), Block.UPDATE_ALL);
+            level.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(level));
+        }
+        return true;
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack pickupBlock(net.minecraft.world.entity.LivingEntity owner,
+                                                          net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+        TerrainFluid f = fluid(state);
+        if (f == TerrainFluid.NONE) return net.minecraft.world.item.ItemStack.EMPTY;
+        level.setBlock(pos, state.setValue(FLUID, TerrainFluid.NONE), Block.UPDATE_ALL);
+        return new net.minecraft.world.item.ItemStack(f == TerrainFluid.WATER
+                ? net.minecraft.world.item.Items.WATER_BUCKET : net.minecraft.world.item.Items.LAVA_BUCKET);
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.sounds.SoundEvent> getPickupSound() {
+        return net.minecraft.world.level.material.Fluids.WATER.getPickupSound();
+    }
+
+    /** The state with a fluid in its empty part (NONE: dry); unchanged for blocks that can't hold one. */
+    public static BlockState withFluid(BlockState s, TerrainFluid f) {
+        return s.hasProperty(FLUID) ? s.setValue(FLUID, f) : s;
+    }
+
+    /** The fluid a state holds (NONE for ceilings and dry blocks). */
+    public static TerrainFluid fluid(BlockState s) {
+        return s.hasProperty(FLUID) ? s.getValue(FLUID) : TerrainFluid.NONE;
     }
 
     public Block material() {
@@ -92,20 +173,26 @@ public class TerrainBlock extends Block {
         return defaultBlockState().setValue(NW, nw).setValue(NE, ne).setValue(SW, sw).setValue(SE, se);
     }
 
-    /** 4x4 columns, each as high as the surface at its centre (at least one bit, so the block is never empty). */
+    /**
+     * 4x4 columns, each as high as the surface at its centre (at least one bit, so the block is never empty).
+     * Hanging (ceiling) blocks: the same columns hanging down from the top of the block.
+     */
     public static VoxelShape shape(BlockState s) {
         int i = index(s);
-        VoxelShape v = SHAPES[i];
+        boolean hang = s.getBlock() instanceof TerrainBlock t && t.hanging();
+        VoxelShape[] cache = hang ? HANGING : SHAPES;
+        VoxelShape v = cache[i];
         if (v == null) {
             int[] c = corners(s);
             v = Shapes.empty();
             for (int z = 0; z < 4; z++)
                 for (int x = 0; x < 4; x++) {
-                    int h = Math.round(height(c, (x + 0.5f) / 4f, (z + 0.5f) / 4f));
-                    if (h > 0) v = Shapes.or(v, Block.box(x * 4, 0, z * 4, x * 4 + 4, Math.min(16, h), z * 4 + 4));
+                    int h = Math.min(16, Math.round(height(c, (x + 0.5f) / 4f, (z + 0.5f) / 4f)));
+                    if (h > 0) v = Shapes.or(v, hang ? Block.box(x * 4, 16 - h, z * 4, x * 4 + 4, 16, z * 4 + 4)
+                            : Block.box(x * 4, 0, z * 4, x * 4 + 4, h, z * 4 + 4));
                 }
-            v = v.isEmpty() ? Block.box(0, 0, 0, 16, 1, 16) : v.optimize();
-            SHAPES[i] = v;
+            v = v.isEmpty() ? (hang ? Block.box(0, 15, 0, 16, 16, 16) : Block.box(0, 0, 0, 16, 1, 16)) : v.optimize();
+            cache[i] = v;
         }
         return v;
     }

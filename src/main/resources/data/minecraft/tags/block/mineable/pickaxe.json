@@ -10,11 +10,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/stone",
+      "required": false
+    },
+    {
       "id": "ripen:deepslate",
       "required": false
     },
     {
       "id": "ripen:terrain/deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/deepslate",
       "required": false
     },
     {
@@ -26,11 +34,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/andesite",
+      "required": false
+    },
+    {
       "id": "ripen:diorite",
       "required": false
     },
     {
       "id": "ripen:terrain/diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/diorite",
       "required": false
     },
     {
@@ -42,11 +58,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/granite",
+      "required": false
+    },
+    {
       "id": "ripen:tuff",
       "required": false
     },
     {
       "id": "ripen:terrain/tuff",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/tuff",
       "required": false
     },
     {
@@ -58,11 +82,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/calcite",
+      "required": false
+    },
+    {
       "id": "ripen:dripstone_block",
       "required": false
     },
     {
       "id": "ripen:terrain/dripstone_block",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/dripstone_block",
       "required": false
     },
     {
@@ -74,11 +106,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/sandstone",
+      "required": false
+    },
+    {
       "id": "ripen:red_sandstone",
       "required": false
     },
     {
       "id": "ripen:terrain/red_sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/red_sandstone",
       "required": false
     },
     {
@@ -90,11 +130,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/netherrack",
+      "required": false
+    },
+    {
       "id": "ripen:end_stone",
       "required": false
     },
     {
       "id": "ripen:terrain/end_stone",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/end_stone",
       "required": false
     },
     {
@@ -106,6 +154,10 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/packed_ice",
+      "required": false
+    },
+    {
       "id": "ripen:blackstone",
       "required": false
     },
@@ -114,11 +166,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/blackstone",
+      "required": false
+    },
+    {
       "id": "ripen:basalt",
       "required": false
     },
     {
       "id": "ripen:terrain/basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/basalt",
       "required": false
     },
     {

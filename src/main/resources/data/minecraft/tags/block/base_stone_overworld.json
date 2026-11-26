@@ -10,11 +10,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/stone",
+      "required": false
+    },
+    {
       "id": "ripen:deepslate",
       "required": false
     },
     {
       "id": "ripen:terrain/deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/deepslate",
       "required": false
     },
     {
@@ -26,11 +34,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/andesite",
+      "required": false
+    },
+    {
       "id": "ripen:diorite",
       "required": false
     },
     {
       "id": "ripen:terrain/diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/diorite",
       "required": false
     },
     {
@@ -42,11 +58,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/granite",
+      "required": false
+    },
+    {
       "id": "ripen:tuff",
       "required": false
     },
     {
       "id": "ripen:terrain/tuff",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/tuff",
       "required": false
     }
   ]

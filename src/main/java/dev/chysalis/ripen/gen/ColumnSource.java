@@ -20,6 +20,11 @@ public interface ColumnSource {
 
     int minY();
 
+    /** The section holding (x, sectionY * 16, z), or null if unknown (only used to skip solid or empty sections). */
+    default net.minecraft.world.level.chunk.LevelChunkSection section(int x, int sectionY, int z) {
+        return null;
+    }
+
     /** Original column top (bits) stored in an unedited Ripen cut block, or Integer.MIN_VALUE. */
     default int recipeTop(int x, int y, int z) {
         return Integer.MIN_VALUE;
@@ -57,6 +62,14 @@ public interface ColumnSource {
             @Override
             public int minY() {
                 return around[4].getMinY();
+            }
+
+            @Override
+            public net.minecraft.world.level.chunk.LevelChunkSection section(int x, int sectionY, int z) {
+                ChunkAccess c = chunk(x, z);
+                if (c == null) return null;
+                int i = c.getSectionIndexFromSectionY(sectionY);
+                return i < 0 || i >= c.getSections().length ? null : c.getSection(i);
             }
 
             @Override

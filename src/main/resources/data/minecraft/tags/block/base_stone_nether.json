@@ -10,6 +10,10 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/netherrack",
+      "required": false
+    },
+    {
       "id": "ripen:blackstone",
       "required": false
     },
@@ -18,11 +22,19 @@
       "required": false
     },
     {
+      "id": "ripen:ceiling/blackstone",
+      "required": false
+    },
+    {
       "id": "ripen:basalt",
       "required": false
     },
     {
       "id": "ripen:terrain/basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:ceiling/basalt",
       "required": false
     }
   ]

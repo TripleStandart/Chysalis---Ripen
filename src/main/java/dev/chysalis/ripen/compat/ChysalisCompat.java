@@ -58,7 +58,7 @@ public final class ChysalisCompat {
                     java.lang.invoke.MethodType.methodType(void.class, net.minecraft.world.level.block.Block.class, iface));
             Object bits = java.lang.reflect.Proxy.newProxyInstance(cl, new Class<?>[]{iface}, (proxy, m, a) -> switch (m.getName()) {
                 case "material" -> ((dev.chysalis.ripen.block.TerrainBlock) ((BlockState) a[0]).getBlock()).materialState();
-                case "mask" -> dev.chysalis.ripen.block.TerrainBits.mask(dev.chysalis.ripen.block.TerrainBlock.index((BlockState) a[0]));
+                case "mask" -> dev.chysalis.ripen.block.TerrainBits.mask((BlockState) a[0]);
                 case "hashCode" -> System.identityHashCode(proxy);
                 case "equals" -> proxy == a[0];
                 default -> "ripen terrain bits";

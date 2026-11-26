@@ -55,7 +55,7 @@ public final class Promote {
         if (needsLoosening(st)) {
             var t = (dev.chysalis.ripen.block.TerrainBlock) st.getBlock();
             if (ChysalisCompat.promoteMask(player, level, pos, t.materialState(),
-                    dev.chysalis.ripen.block.TerrainBits.mask(dev.chysalis.ripen.block.TerrainBlock.index(st)), true))
+                    dev.chysalis.ripen.block.TerrainBits.mask(st), true))
                 player.sendSystemMessage(Component.translatable("ripen.message.loosened"), true);
             return;
         }

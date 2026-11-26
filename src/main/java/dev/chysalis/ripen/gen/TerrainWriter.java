@@ -29,26 +29,38 @@ public final class TerrainWriter {
 
     /** @return false if nothing was written (the block stays as generated) */
     public static boolean write(ChiselPass.Write w, RipenConfig cfg, Sink sink) {
-        if (w.air()) {
-            sink.set(w.pos(), Blocks.AIR.defaultBlockState());
-            return true;
-        }
-        if (w.controls() == null) {
-            sink.set(w.pos(), w.material());
-            return true;
-        }
+        BlockState s = resolve(w, cfg);
+        if (s == null) return false;
+        if (s == RECIPE) sink.recipe(w.pos(), w.material(), w.kind(), w.controls(), w.top());
+        else sink.set(w.pos(), s);
+        return true;
+    }
+
+    /** True if {@link #write} would place something for w. */
+    public static boolean places(ChiselPass.Write w, RipenConfig cfg) {
+        return resolve(w, cfg) != null;
+    }
+
+    /** Marker: a Chysalis recipe block goes here. */
+    private static final BlockState RECIPE = Blocks.STRUCTURE_VOID.defaultBlockState();
+
+    /** The block for w, {@link #RECIPE}, or null (nothing to write). */
+    private static BlockState resolve(ChiselPass.Write w, RipenConfig cfg) {
+        if (w.air()) return w.fluid().block();
+        if (w.controls() == null) return w.material();
         TerrainBlock t = RipenBlocks.terrain(w.material().getBlock());
         if (t != null && (shapes(cfg) || !Recipes.AVAILABLE)) {
             BlockState s = stateFor(t, w.controls());
-            if (s == null) s = Blocks.AIR.defaultBlockState();
-            if (s.isAir() && w.kind() == Recipes.KIND_FILL) return false; // nothing grows here
-            sink.set(w.pos(), s);
-            return true;
+            if (s == null) {
+                if (w.kind() == Recipes.KIND_FILL) return null; // nothing grows here
+                return w.fluid().block();
+            }
+            return TerrainBlock.withFluid(s, w.fluid());
         }
         // "shapes" storage never places block entities (they made world generation crawl); "precise" uses recipes
-        if (shapes(cfg) || !Recipes.AVAILABLE) return false;
-        sink.recipe(w.pos(), w.material(), w.kind(), w.controls(), w.top());
-        return true;
+        // (Chysalis blocks can't hold water: under water the block stays as it is)
+        if (shapes(cfg) || !Recipes.AVAILABLE || w.fluid() != dev.chysalis.ripen.block.TerrainFluid.NONE) return null;
+        return RECIPE;
     }
 
     /**

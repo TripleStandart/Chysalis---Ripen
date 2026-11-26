@@ -109,9 +109,10 @@ public final class RipenPass {
                 ChiselPass.Result r = ChiselPass.plan(ColumnSource.of(around, cp), cp, guards, cfg, level.getSeed(), level.dimension());
                 ChiselPass.publish(level.dimension(), cp, r.tops()); // before writing anything (see ChiselPass)
                 for (BlockPos above : r.clearAbove()) {
-                    if (chunk.getBlockState(above).getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)
-                        chunk.setBlockState(above.above(), Blocks.AIR.defaultBlockState(), 0); // tall grass: both halves
-                    chunk.setBlockState(above, Blocks.AIR.defaultBlockState(), 0);
+                    BlockState plant = chunk.getBlockState(above);
+                    if (plant.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) // tall grass: both halves
+                        chunk.setBlockState(above.above(), ChiselPass.cleared(chunk.getBlockState(above.above())), 0);
+                    chunk.setBlockState(above, ChiselPass.cleared(plant), 0);
                 }
                 List<BlockPos> done = new ArrayList<>(r.writes().size());
                 TerrainWriter.Sink sink = new TerrainWriter.Sink() {
@@ -166,9 +167,10 @@ public final class RipenPass {
         if (chiseled(cfg)) {
             ChiselPass.Result r = ChiselPass.plan(ColumnSource.of(level, maxY), chunk.getPos(), guards, cfg, level.getSeed(), null);
             for (BlockPos above : r.clearAbove()) {
-                if (level.getBlockState(above).getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)
-                    level.setBlock(above.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                BlockState plant = level.getBlockState(above);
+                if (plant.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)
+                    level.setBlock(above.above(), ChiselPass.cleared(level.getBlockState(above.above())), Block.UPDATE_CLIENTS);
+                level.setBlock(above, ChiselPass.cleared(plant), Block.UPDATE_CLIENTS);
             }
             List<BlockPos> done = new ArrayList<>();
             TerrainWriter.Sink sink = new TerrainWriter.Sink() {

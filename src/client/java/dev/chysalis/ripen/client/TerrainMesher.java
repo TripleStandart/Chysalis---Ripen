@@ -75,13 +75,53 @@ final class TerrainMesher {
             top = mm.immutableCopy();
             tops[orient] = top;
         }
-        top.outputTo(e);
-        Faces.ORIENT.set(orient);
+        boolean hang = block.hanging();
+        // ceilings (cave roofs): the same geometry upside down
+        if (hang) e.pushTransform(TerrainMesher::flip);
         try {
-            emitSidesAndBottom(e, view, pos, mat, faces, style, cull, state);
+            top.outputTo(e);
+            Faces.ORIENT.set(orient);
+            emitSidesAndBottom(e, view, pos, mat, faces, style, hang ? d -> cull.test(d == Direction.DOWN ? Direction.UP : d) : cull, state);
         } finally {
             Faces.ORIENT.set(0);
+            if (hang) e.popTransform();
         }
+    }
+
+    /** Mirrors a quad top to bottom (y -> 1 - y), keeping it facing outwards (vertex order reversed). */
+    private static boolean flip(net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView q) {
+        float[] x = new float[4], y = new float[4], z = new float[4], u = new float[4], v = new float[4];
+        float[] nx = new float[4], ny = new float[4], nz = new float[4];
+        int[] col = new int[4], light = new int[4];
+        boolean[] hasN = new boolean[4];
+        for (int i = 0; i < 4; i++) {
+            x[i] = q.x(i);
+            y[i] = 1f - q.y(i);
+            z[i] = q.z(i);
+            u[i] = q.u(i);
+            v[i] = q.v(i);
+            col[i] = q.color(i);
+            light[i] = q.lightmap(i);
+            hasN[i] = q.hasNormal(i);
+            if (hasN[i]) {
+                nx[i] = q.normalX(i);
+                ny[i] = -q.normalY(i);
+                nz[i] = q.normalZ(i);
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            int k = (4 - i) & 3; // 0, 3, 2, 1
+            q.pos(i, x[k], y[k], z[k]);
+            q.uv(i, u[k], v[k]);
+            q.color(i, col[k]);
+            q.lightmap(i, light[k]);
+            if (hasN[k]) q.normal(i, nx[k], ny[k], nz[k]);
+        }
+        Direction nf = q.nominalFace();
+        if (nf != null && nf.getAxis() == Direction.Axis.Y) q.nominalFace(nf.getOpposite());
+        Direction cf = q.cullFace();
+        if (cf != null && cf.getAxis() == Direction.Axis.Y) q.cullFace(cf.getOpposite());
+        return true;
     }
 
     /** 0..7: rotation (bits 0-1) and mirror (bit 2) of the textures of the block at pos. */
@@ -97,8 +137,9 @@ final class TerrainMesher {
         for (Direction d : Direction.Plane.HORIZONTAL) {
             if (cull.test(d)) continue;
             BlockState n = view.getBlockState(pos.relative(d));
-            int[] nc = n.getBlock() instanceof TerrainBlock ? TerrainBlock.corners(n) : null;
-            int grass = GrassSides.enabled() && GrassSides.isGrass(mat) ? GrassSides.level(view, pos, d) : -1;
+            boolean hang = ((TerrainBlock) state.getBlock()).hanging();
+            int[] nc = n.getBlock() instanceof TerrainBlock nt && nt.hanging() == hang ? TerrainBlock.corners(n) : null;
+            int grass = !hang && GrassSides.enabled() && GrassSides.isGrass(mat) ? GrassSides.level(view, pos, d) : -1;
             int flip = GrassSides.variant(pos, d);
             if (cells == 0) side(e, faces, d, c, nc, grass, flip);
             else steppedSide(e, faces, d, c, nc, cells, style, grass, flip);

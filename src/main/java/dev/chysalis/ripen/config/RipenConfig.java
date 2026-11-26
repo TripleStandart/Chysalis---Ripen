@@ -99,6 +99,31 @@ public final class RipenConfig {
     public int structure_margin = 2;
     /** How far below the highest block a column is searched for its ground (through leaves and plants). */
     public int scan_depth = 32;
+    /**
+     * Chiseled algorithm: also shape the ground under water (sea, lake and river beds, shores). Cut and grown
+     * blocks below the water surface hold water (fluid-logged catalogue blocks).
+     */
+    public boolean underwater = true;
+    /** Chiseled algorithm: the same for lava lakes and their shores (lava-logged blocks, they glow like lava). */
+    public boolean lava = true;
+    /** Chiseled algorithm: round off cave floors (one block up or down at most, catalogue storage only). */
+    public boolean caves = true;
+    /** Chiseled algorithm: rough, rounded cave roofs (hanging catalogue blocks of the rock). */
+    public boolean cave_roofs = true;
+    /** Extra unevenness of cave roofs in bits (0..8). */
+    public int cave_roughness = 4;
+    /**
+     * Planned (no effect yet, see docs/PLAN_TREES.md): "vanilla" keeps trees as they generate; "detailed"
+     * will grow thinner, rounder chiseled trunks, branches and round leaf crowns.
+     */
+    public String trees = "vanilla";
+    /**
+     * Planned (no effect yet): how detailed trees come down. "whole_blocks" (mining a tree block gives the full
+     * block), "fell" (mining the lowest log fells the whole tree), "axe_strips" (an axe removes all chisels).
+     */
+    public String tree_felling = "whole_blocks";
+    /** Planned (no effect yet): a felled tree's chisels land on the ground around it as fallen bits. */
+    public boolean tree_fallen_bits = false;
     /** Vanilla materials that should not ripen (block ids). */
     public List<String> disabled_materials = new ArrayList<>();
     /** Modded terrain blocks that should ripen (block ids). Needs a restart; clients need the same list. */
@@ -234,6 +259,9 @@ public final class RipenConfig {
         }
         structure_margin = Math.max(0, Math.min(8, structure_margin));
         scan_depth = Math.max(4, Math.min(128, scan_depth));
+        cave_roughness = Math.max(0, Math.min(8, cave_roughness));
+        if (trees == null) trees = "vanilla";
+        if (tree_felling == null) tree_felling = "whole_blocks";
     }
 
     public int slopeLength() {

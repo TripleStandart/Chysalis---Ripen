@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -43,6 +44,12 @@ public final class RipenBlocks {
 
     private static final Map<Block, RipenedBlock> BY_MATERIAL = new ConcurrentHashMap<>();
     private static final Map<Block, TerrainBlock> TERRAIN = new ConcurrentHashMap<>();
+    private static final Map<Block, CeilingBlock> CEILING = new ConcurrentHashMap<>();
+    /** Materials that get a ceiling (cave roof) block: rock that forms cave roofs. */
+    public static final Set<String> CEILING_MATERIALS = Set.of("minecraft:stone", "minecraft:deepslate", "minecraft:andesite",
+            "minecraft:diorite", "minecraft:granite", "minecraft:tuff", "minecraft:calcite", "minecraft:dripstone_block",
+            "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:netherrack", "minecraft:blackstone",
+            "minecraft:basalt", "minecraft:end_stone", "minecraft:dirt", "minecraft:packed_ice");
     private static final Set<Identifier> WANTED_MODDED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private RipenBlocks() {}
@@ -91,11 +98,25 @@ public final class RipenBlocks {
         BY_MATERIAL.put(material, block);
         // the shape catalogue block of the same material (chiseled algorithm, "shapes" storage)
         ResourceKey<Block> tkey = ResourceKey.create(Registries.BLOCK, Ripen.id("terrain/" + path));
-        BlockBehaviour.Properties tprops = BlockBehaviour.Properties.ofFullCopy(material)
-                .setId(tkey)
+        TERRAIN.put(material, Registry.register(BuiltInRegistries.BLOCK, tkey, new TerrainBlock(material, terrainProps(material, tkey))));
+        // the ceiling variant (cave roofs), rock only (keeps the number of block states down)
+        if (!CEILING_MATERIALS.contains(materialId.toString())) return;
+        ResourceKey<Block> ckey = ResourceKey.create(Registries.BLOCK, Ripen.id("ceiling/" + path));
+        CEILING.put(material, Registry.register(BuiltInRegistries.BLOCK, ckey, new CeilingBlock(material, terrainProps(material, ckey))));
+    }
+
+    private static BlockBehaviour.Properties terrainProps(Block material, ResourceKey<Block> key) {
+        int light = material.defaultBlockState().getLightEmission();
+        return BlockBehaviour.Properties.ofFullCopy(material)
+                .setId(key)
                 .overrideLootTable(material.getLootTable())
-                .overrideDescription(material.getDescriptionId());
-        TERRAIN.put(material, Registry.register(BuiltInRegistries.BLOCK, tkey, new TerrainBlock(material, tprops)));
+                .overrideDescription(material.getDescriptionId())
+                .lightLevel(s -> s.hasProperty(TerrainBlock.FLUID) && s.getValue(TerrainBlock.FLUID) == TerrainFluid.LAVA ? 15 : light);
+    }
+
+    /** The ceiling (hanging) terrain block of a material, or null. */
+    public static CeilingBlock ceiling(Block material) {
+        return CEILING.get(material);
     }
 
     /** The catalogue terrain block of a material, or null. */
@@ -103,8 +124,11 @@ public final class RipenBlocks {
         return TERRAIN.get(material);
     }
 
+    /** Floor and ceiling terrain blocks. */
     public static Collection<TerrainBlock> allTerrain() {
-        return Collections.unmodifiableCollection(TERRAIN.values());
+        List<TerrainBlock> all = new ArrayList<>(TERRAIN.values());
+        all.addAll(CEILING.values());
+        return Collections.unmodifiableList(all);
     }
 
     /** The ripened block of a material, or null if the material doesn't ripen. */

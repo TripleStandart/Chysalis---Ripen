@@ -4,7 +4,25 @@ package dev.chysalis.ripen.block;
 public final class TerrainBits {
     private static final byte[][] MASKS = new byte[625][];
 
+    private static final byte[][] HANGING = new byte[625][];
+
     private TerrainBits() {}
+
+    /** Mask of a floor or ceiling terrain state. */
+    public static byte[] mask(net.minecraft.world.level.block.state.BlockState s) {
+        int i = TerrainBlock.index(s);
+        if (!(s.getBlock() instanceof TerrainBlock t) || !t.hanging()) return mask(i);
+        byte[] m = HANGING[i];
+        if (m == null) {
+            byte[] f = mask(i);
+            m = new byte[4096];
+            for (int z = 0; z < 16; z++)
+                for (int y = 0; y < 16; y++)
+                    for (int x = 0; x < 16; x++) m[x + 16 * (y + 16 * z)] = f[x + 16 * (15 - y + 16 * z)];
+            HANGING[i] = m;
+        }
+        return m;
+    }
 
     /** 4096 voxels, index x + 16 * (y + 16 * z), filled up to the bilinear surface at each voxel column's centre. */
     public static byte[] mask(int index) {
