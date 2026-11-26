@@ -6,7 +6,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/stone",
+      "required": false
+    },
+    {
       "id": "ripen:deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/deepslate",
       "required": false
     },
     {
@@ -14,7 +22,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/andesite",
+      "required": false
+    },
+    {
       "id": "ripen:diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/diorite",
       "required": false
     },
     {
@@ -22,7 +38,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/granite",
+      "required": false
+    },
+    {
       "id": "ripen:tuff",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/tuff",
       "required": false
     }
   ]

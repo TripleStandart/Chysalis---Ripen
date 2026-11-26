@@ -79,6 +79,10 @@ public final class RipenCommands {
             say(src, String.format("Ripened %s: %s, downhill %s, corners NW %d NE %d SW %d SE %d (of 16)",
                     BuiltInRegistries.BLOCK.getKey(r.material()), st.getValue(RipenedBlock.SHAPE).getSerializedName(),
                     st.getValue(RipenedBlock.FACING).getSerializedName(), c.nw(), c.ne(), c.sw(), c.se()));
+        } else if (st.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock t) {
+            int[] c = dev.chysalis.ripen.block.TerrainBlock.corners(st);
+            say(src, String.format("Terrain %s, catalogue shape %d of 625, corners NW %d NE %d SW %d SE %d (of 16), no block entity",
+                    BuiltInRegistries.BLOCK.getKey(t.material()), dev.chysalis.ripen.block.TerrainBlock.index(st), c[0], c[1], c[2], c[3]));
         } else {
             say(src, BuiltInRegistries.BLOCK.getKey(st.getBlock()) + (RipenBlocks.forMaterial(st.getBlock()) != null
                     ? ": ripens where it forms a step edge" : ": does not ripen"));

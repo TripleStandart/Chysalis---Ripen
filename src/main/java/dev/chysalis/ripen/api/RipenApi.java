@@ -67,12 +67,14 @@ public final class RipenApi {
         return out;
     }
 
+    /** Ripened ground: a Carved and Smooth block or a catalogue terrain block (chiseled algorithm). */
     public static boolean isRipened(BlockState state) {
-        return state.getBlock() instanceof RipenedBlock;
+        return state.getBlock() instanceof RipenedBlock || state.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock;
     }
 
     /** The material of a ripened block (its default state), or the state itself. */
     public static BlockState material(BlockState state) {
+        if (state.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock t) return t.materialState();
         return state.getBlock() instanceof RipenedBlock r ? r.materialState() : state;
     }
 
@@ -83,6 +85,7 @@ public final class RipenApi {
 
     /** Corner heights (1/16 block) of a ripened block in order NW, NE, SW, SE, or null. */
     public static int[] cornerHeights(BlockState state) {
+        if (state.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock) return dev.chysalis.ripen.block.TerrainBlock.corners(state);
         if (!(state.getBlock() instanceof RipenedBlock)) return null;
         Corners c = RipenedBlock.corners(state);
         return new int[]{c.nw(), c.ne(), c.sw(), c.se()};
@@ -98,6 +101,8 @@ public final class RipenApi {
         if (s.getBlock() instanceof RipenedBlock) {
             return pos.getY() + RipenedBlock.corners(s).heightAt((float) fx, (float) fz) / 16.0;
         }
+        if (s.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock)
+            return pos.getY() + dev.chysalis.ripen.block.TerrainBlock.height(dev.chysalis.ripen.block.TerrainBlock.corners(s), (float) fx, (float) fz) / 16.0;
         return pos.getY() + 1.0;
     }
 
@@ -116,6 +121,7 @@ public final class RipenApi {
     /** Turns a ripened block back into its full material (server side). */
     public static boolean restore(ServerLevel level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
+        if (s.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock) return dev.chysalis.ripen.gen.ChiselPass.restore(level, pos);
         if (!(s.getBlock() instanceof RipenedBlock r)) return false;
         return level.setBlock(pos, r.materialState(), Block.UPDATE_ALL);
     }

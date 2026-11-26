@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/warped_nylium",
+      "required": false
+    }
+  ]
+}

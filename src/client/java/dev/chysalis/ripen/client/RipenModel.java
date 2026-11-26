@@ -30,9 +30,11 @@ public final class RipenModel extends WrapperBlockStateModel {
     public static void register() {
         ModelLoadingPlugin.register(ctx -> {
             MaterialFaces.clear(); // runs on every resource reload
+            TerrainMesher.clear();
             Tints.register();
             ctx.modifyBlockModelAfterBake().register(ModelModifier.WRAP_PHASE,
-                    (model, context) -> context.state().getBlock() instanceof RipenedBlock ? new RipenModel(model) : model);
+                    (model, context) -> context.state().getBlock() instanceof RipenedBlock
+                            || context.state().getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock ? new RipenModel(model) : model);
         });
     }
 
@@ -40,7 +42,8 @@ public final class RipenModel extends WrapperBlockStateModel {
     public void emitQuads(QuadEmitter emitter, BlockAndTintGetter view, BlockPos pos, BlockState state,
                           RandomSource random, Predicate<Direction> cullTest) {
         try {
-            RipenMesher.emit(emitter, view, pos, state, cullTest);
+            if (state.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock) TerrainMesher.emit(emitter, view, pos, state, cullTest);
+            else RipenMesher.emit(emitter, view, pos, state, cullTest);
         } catch (Throwable t) {
             if (!warned) {
                 warned = true;

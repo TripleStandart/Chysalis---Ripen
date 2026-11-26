@@ -83,8 +83,8 @@ public final class TerrainRenderer {
         if (c == null || mats.isEmpty()) return false;
         try {
             Ctx x = new Ctx(mats.get(0), view, pos, emitter, cull);
-            if ("terraced".equals(style)) terraced(x, c);
-            else smooth(x, c, "smooth_fine".equals(style) ? 8 : 4);
+            if ("terraced".equals(style) || "chunky".equals(style)) terraced(x, c);
+            else smooth(x, c, "smooth_fine".equals(style) ? 8 : "fast".equals(style) ? 2 : 4);
             return true;
         } catch (Throwable t) {
             if (!warned) {

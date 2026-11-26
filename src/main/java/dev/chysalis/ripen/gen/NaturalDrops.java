@@ -22,6 +22,14 @@ public final class NaturalDrops {
     public static void init() {
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
             if (!(level instanceof ServerLevel server) || player.isCreative()) return true;
+            if (state.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock t) {
+                // catalogue terrain drops its material through its loot table; with the setting off it drops bits
+                if (RipenConfig.defaults().natural_blocks_drop_full || !dev.chysalis.ripen.compat.ChysalisCompat.AVAILABLE) return true;
+                if (!dev.chysalis.ripen.compat.ChysalisCompat.promoteMask((net.minecraft.server.level.ServerPlayer) player, server, pos,
+                        t.materialState(), dev.chysalis.ripen.block.TerrainBits.mask(dev.chysalis.ripen.block.TerrainBlock.index(state)), false)) return true;
+                server.destroyBlock(pos, true, player);
+                return false;
+            }
             if (!RipenConfig.defaults().natural_blocks_drop_full || !Recipes.isNatural(level, pos)) return true;
             List<BlockState> mats = Recipes.materials(level, pos);
             if (mats == null || mats.isEmpty()) return true;

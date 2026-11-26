@@ -95,6 +95,16 @@ public final class Scanner {
                 above = s;
                 continue;
             }
+            if (s.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock tb) {
+                // catalogue terrain (already ripened): its surface counts, it doesn't ripen again
+                int[] c = dev.chysalis.ripen.block.TerrainBlock.corners(s);
+                out.eff = y;
+                out.y = y;
+                out.top16 = y * 16 + Math.round((c[0] + c[1] + c[2] + c[3]) / 4f);
+                out.material = tb.material();
+                out.recipe = true;
+                return;
+            }
             Block material = s.getBlock() instanceof RipenedBlock r ? r.material() : s.getBlock();
             if (isChiseled(s)) {
                 // Ripen's own chiseled terrain (re-running on a live world): bits grown on top don't count,

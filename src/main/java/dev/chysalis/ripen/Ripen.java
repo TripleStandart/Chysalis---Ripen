@@ -35,6 +35,7 @@ public final class Ripen implements ModInitializer {
         Promote.init();
         RipenCommands.init();
         dev.chysalis.ripen.compat.Recipes.init();
+        dev.chysalis.ripen.compat.ChysalisCompat.registerTerrainBits(dev.chysalis.ripen.block.RipenBlocks.allTerrain());
         dev.chysalis.ripen.gen.NaturalDrops.init();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server ->
                 RipenConfig.loadWorld(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("ripen.json")));

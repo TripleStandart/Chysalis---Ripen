@@ -110,6 +110,30 @@
       "required": false
     },
     {
+      "id": "ripen:packed_ice",
+      "required": false
+    },
+    {
+      "id": "ripen:blackstone",
+      "required": false
+    },
+    {
+      "id": "ripen:basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:warped_nylium",
+      "required": false
+    },
+    {
       "id": "ripen:terracotta",
       "required": false
     },

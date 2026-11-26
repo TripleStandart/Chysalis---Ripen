@@ -6,7 +6,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/moss_block",
+      "required": false
+    },
+    {
       "id": "ripen:pale_moss_block",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/pale_moss_block",
       "required": false
     }
   ]

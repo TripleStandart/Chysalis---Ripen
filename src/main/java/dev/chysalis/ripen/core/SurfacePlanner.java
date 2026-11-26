@@ -110,12 +110,9 @@ public final class SurfacePlanner {
                     if (ctrl[k] != t) any = true;
                 }
                 if (!any) continue;
-                int[] h = Surface.heights(ctrl);
-                int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
-                for (int v : h) {
-                    min = Math.min(min, v);
-                    max = Math.max(max, v);
-                }
+                // clamped Catmull-Rom never leaves the range of the block's own corners: no need to sample
+                int min = Math.min(Math.min(ctrl[5], ctrl[6]), Math.min(ctrl[9], ctrl[10]));
+                int max = Math.max(Math.max(ctrl[5], ctrl[6]), Math.max(ctrl[9], ctrl[10]));
                 if (min == t && max == t) continue;
                 Column col = new Column();
                 col.controls = ctrl.clone();

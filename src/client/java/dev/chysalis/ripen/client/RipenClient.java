@@ -28,7 +28,7 @@ public final class RipenClient implements ClientModInitializer {
             if (!ChysalisCompat.AVAILABLE || client.level == null) return false;
             if (!(client.hitResult instanceof BlockHitResult bhr) || bhr.getType() != HitResult.Type.BLOCK) return false;
             BlockState st = client.level.getBlockState(bhr.getBlockPos());
-            if (!(st.getBlock() instanceof RipenedBlock) || !Promote.isChysalisTool(player.getMainHandItem())) return false;
+            if (!(st.getBlock() instanceof RipenedBlock || Promote.needsLoosening(st)) || !Promote.isChysalisTool(player.getMainHandItem())) return false;
             if (clickCount > 0 && ClientPlayNetworking.canSend(PromotePayload.TYPE)) {
                 ClientPlayNetworking.send(new PromotePayload(bhr.getBlockPos())); // the server answers with a hint
             }

@@ -137,19 +137,14 @@ public final class ChiselPass {
             int x = cp.getMinBlockX() + (j & 15), z = cp.getMinBlockZ() + (j >> 4);
             int ground = sc.y; // the column's top block (a slab / snow layer cell when partial)
             boolean plantStays = !sc.clearAbove && !src.get(x, ground + 1, z).isAir();
-            int[] h = Surface.heights(pc.controls);
             int yLo = Math.floorDiv(pc.min, 16), yHi = Math.floorDiv(pc.max - 1, 16);
             yLo = Math.min(yLo, ground);
             yHi = Math.max(yHi, ground);
             boolean changed = false;
             for (int y = yHi; y >= yLo; y--) {
                 int base = y * 16;
-                boolean allFull = true, allEmpty = true;
-                for (int v : h) {
-                    int rel = v - base;
-                    if (rel < 16) allFull = false;
-                    if (rel > 0) allEmpty = false;
-                }
+                // the surface inside a block stays between its corner heights (clamped Catmull-Rom)
+                boolean allFull = pc.min - base >= 16, allEmpty = pc.max - base <= 0;
                 BlockState cur = src.get(x, y, z);
                 BlockPos pos = new BlockPos(x, y, z);
                 if (y > ground) {
@@ -196,6 +191,13 @@ public final class ChiselPass {
 
     /** Ripen chiseled terrain on a live level back to full blocks (fill blocks to air). */
     public static boolean restore(Level level, BlockPos pos) {
+        BlockState st = level.getBlockState(pos);
+        if (st.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock t) {
+            int[] c = dev.chysalis.ripen.block.TerrainBlock.corners(st);
+            boolean solid = c[0] + c[1] + c[2] + c[3] >= 32; // at least half full: the ground it was
+            level.setBlock(pos, solid ? t.materialState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            return true;
+        }
         int kind = Recipes.kind(level, pos);
         if (kind == 0) return false;
         var mats = Recipes.materials(level, pos);

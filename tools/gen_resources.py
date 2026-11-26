@@ -24,6 +24,9 @@ MATERIALS = {
     'calcite': ('pickaxe', []), 'dripstone_block': ('pickaxe', []),
     'sandstone': ('pickaxe', []), 'red_sandstone': ('pickaxe', []),
     'netherrack': ('pickaxe', ['base_stone_nether']), 'soul_soil': ('shovel', []), 'end_stone': ('pickaxe', []),
+    'packed_ice': ('pickaxe', []), 'blackstone': ('pickaxe', ['base_stone_nether']),
+    'basalt': ('pickaxe', ['base_stone_nether']), 'smooth_basalt': ('pickaxe', []),
+    'crimson_nylium': ('pickaxe', ['nylium']), 'warped_nylium': ('pickaxe', ['nylium']),
 }
 for t in TERRACOTTA:
     MATERIALS[t] = ('pickaxe', ['terracotta'])
@@ -47,11 +50,15 @@ def main():
     for mat, (tool, extra) in MATERIALS.items():
         rid = 'ripen:' + mat
         write(f'assets/ripen/blockstates/{mat}.json', {'variants': {'': {'model': f'minecraft:block/{mat}'}}})
+        # catalogue terrain block (shape in 4 corner properties); the model wrapper draws it
+        write(f'assets/ripen/blockstates/terrain/{mat}.json', {'variants': {'': {'model': f'minecraft:block/{mat}'}}})
         for t in [f'mineable/{tool}'] + extra:
             tags.setdefault(t, []).append(rid)
+            tags.setdefault(t, []).append('ripen:terrain/' + mat)
     for t, ids in sorted(tags.items()):
         write(f'data/minecraft/tags/block/{t}.json', {'replace': False, 'values': [opt(i) for i in ids]})
     write('data/ripen/tags/block/ripened.json', {'replace': False, 'values': [opt('ripen:' + m) for m in MATERIALS]})
+    write('data/ripen/tags/block/terrain.json', {'replace': False, 'values': [opt('ripen:terrain/' + m) for m in MATERIALS]})
 
     # Steering tags (data packs and other mods can add to them)
     write('data/ripen/tags/block/see_through.json', {'replace': False, 'values': [
@@ -78,7 +85,7 @@ def main():
     write('data/ripen/tags/worldgen/structure/ripens_under.json', {'replace': False, 'values': []})
 
     # Other mods
-    write('data/propagate/tags/block/supports.json', {'replace': False, 'values': [opt('#ripen:ripened')]})
+    write('data/propagate/tags/block/supports.json', {'replace': False, 'values': [opt('#ripen:ripened'), opt('#ripen:terrain')]})
     write('data/chysalis/tags/block/not_chiselable.json', {'replace': False, 'values': [opt('#ripen:ripened')]})
 
     en = {
@@ -110,9 +117,12 @@ def main():
         'ripen.value.auto': 'Auto', 'ripen.value.remove': 'Remove small plants', 'ripen.value.keep_full': 'Keep blocks full',
         'ripen.value.overworld': 'Overworld', 'ripen.value.all': 'All', 'ripen.value.none': 'None',
         'ripen.setting.render_style': 'Terrain look: %s',
-        'ripen.setting.render_style.tip': 'How chiseled terrain is drawn (your client only). Smooth: a smooth surface, fast. Smooth (fine): rounder, more detail. Terraced: steps of a quarter block. Bits: every single bit (Chysalis voxels, slowest). Needs Chysalis 0.5.1+ except Bits.',
+        'ripen.setting.render_style.tip': 'How generated terrain is drawn (your client only; your own chiseled blocks always keep every bit). Smooth: curved surface. Smooth (fine): rounder, more polygons. Fast: corners joined by 1-2 triangles, fewest polygons. Terraced: quarter-block steps. Chunky: half-block steps (potato PCs). Bits: every bit, only for "precise" terrain.',
         'ripen.value.smooth': 'Smooth', 'ripen.value.smooth_fine': 'Smooth (fine)', 'ripen.value.terraced': 'Terraced',
-        'ripen.value.bits': 'Bits',
+        'ripen.value.bits': 'Bits', 'ripen.value.fast': 'Fast', 'ripen.value.chunky': 'Chunky',
+        'ripen.setting.storage': 'Storage: %s',
+        'ripen.setting.storage.tip': 'Shapes (recommended): every generated block is one of 625 catalogue shapes stored in the block itself, as cheap as plain blocks. Precise: exact curves, one block entity per block (much slower to save, load and draw).',
+        'ripen.value.shapes': 'Shapes (fast)', 'ripen.value.precise': 'Precise (slow)',
         'ripen.setting.cliff': 'Walls from: %s',
         'ripen.setting.cliff.tip': 'Height differences of at least this many blocks stay sharp walls (cliffs, mountain walls rising out of the ground). Smaller steps are smoothed.',
         'ripen.value.cliff3': '3 blocks', 'ripen.value.cliff4': '4 blocks', 'ripen.value.cliff6': '6 blocks',
@@ -135,7 +145,10 @@ def main():
         'ripen.value.overworld': 'Oberwelt', 'ripen.value.all': 'Alle', 'ripen.value.none': 'Keine',
         'ripen.setting.render_style': 'Gel\u00e4nde-Look: %s',
         'ripen.value.smooth': 'Glatt', 'ripen.value.smooth_fine': 'Glatt (fein)', 'ripen.value.terraced': 'Terrassen',
-        'ripen.value.bits': 'Bits',
+        'ripen.value.bits': 'Bits', 'ripen.value.fast': 'Schnell', 'ripen.value.chunky': 'Grob',
+        'ripen.setting.storage': 'Speicherung: %s',
+        'ripen.setting.storage.tip': 'Formen (empfohlen): jeder generierte Block ist eine von 625 Katalog-Formen im Block selbst, so g\u00fcnstig wie normale Bl\u00f6cke. Genau: exakte Kurven, ein Block-Entity pro Block (viel langsamer beim Speichern, Laden und Zeichnen).',
+        'ripen.value.shapes': 'Formen (schnell)', 'ripen.value.precise': 'Genau (langsam)',
         'ripen.setting.cliff': 'W\u00e4nde ab: %s',
         'ripen.value.cliff3': '3 Bl\u00f6cken', 'ripen.value.cliff4': '4 Bl\u00f6cken', 'ripen.value.cliff6': '6 Bl\u00f6cken',
     })

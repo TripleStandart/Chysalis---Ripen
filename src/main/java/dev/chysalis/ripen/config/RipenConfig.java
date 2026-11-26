@@ -34,6 +34,8 @@ import java.util.Set;
  */
 public final class RipenConfig {
     public static final String CHISELED = "chiseled", CARVED_SMOOTH = "carved_smooth", OFF = "off";
+    public static final String STORAGE_SHAPES = "shapes", STORAGE_PRECISE = "precise";
+    public static final java.util.List<String> RENDER_STYLES = java.util.List.of("fast", "smooth", "smooth_fine", "terraced", "chunky", "bits");
 
     /** Master switch for new chunks. Already ripened ground stays as it is. */
     public boolean enabled = true;
@@ -52,10 +54,20 @@ public final class RipenConfig {
     /** Chiseled: how many blocks the surface may be cut down or grown up to smooth the ground. */
     public int max_depth = 2;
     /**
+     * Chiseled: how generated blocks are stored. "shapes" (default): the shape catalogue, corner heights in the
+     * block state (quarter-block steps, no block entity: as cheap as plain blocks to save, load, send and draw).
+     * "precise": every block an exact Chysalis recipe block (bit-exact curves, one block entity per block, much
+     * slower). Materials without a catalogue block always use recipes (needs Chysalis 0.5+).
+     */
+    public String storage = STORAGE_SHAPES;
+    /**
      * Client (global): how Ripen's chiseled terrain is drawn. "smooth" (a smooth surface from a 4x4 grid, default,
      * fast), "smooth_fine" (8x8 grid, rounder), "terraced" (4x4 steps of a quarter block, cheap), "bits" (Chysalis'
      * own voxel mesh, every single bit; slowest). Needs Chysalis 0.5.1+ except "bits".
      */
+    // catalogue blocks: "fast" (corners joined into 1-2 triangles), "smooth" (2x2 curved grid, default),
+    // "smooth_fine" (4x4), "terraced" (quarter-block steps), "chunky" (half-block steps, potato friendly);
+    // "bits" only changes precise (recipe) blocks.
     public String render_style = "smooth";
     /**
      * Gameplay (global): mining a chiseled block that world generation placed and nobody has edited gives
@@ -196,8 +208,9 @@ public final class RipenConfig {
         cliff_height = Math.max(2, Math.min(16, cliff_height));
         max_depth = Math.max(1, Math.min(4, max_depth));
         render_style = render_style == null ? "smooth" : render_style.toLowerCase(Locale.ROOT);
-        if (!render_style.equals("smooth") && !render_style.equals("smooth_fine") && !render_style.equals("terraced") && !render_style.equals("bits"))
-            render_style = "smooth";
+        if (!RENDER_STYLES.contains(render_style)) render_style = "smooth";
+        storage = storage == null ? STORAGE_SHAPES : storage.toLowerCase(Locale.ROOT);
+        if (!storage.equals(STORAGE_SHAPES) && !storage.equals(STORAGE_PRECISE)) storage = STORAGE_SHAPES;
         rock_sharpness = Math.max(0f, Math.min(1f, rock_sharpness));
         if (dimensions == null) dimensions = new ArrayList<>();
         if (disabled_materials == null) disabled_materials = new ArrayList<>();

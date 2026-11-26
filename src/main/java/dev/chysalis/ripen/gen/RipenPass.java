@@ -112,12 +112,16 @@ public final class RipenPass {
                     chunk.setBlockState(above, Blocks.AIR.defaultBlockState(), 0);
                 }
                 List<BlockPos> done = new ArrayList<>(r.writes().size());
-                for (ChiselPass.Write w : r.writes()) {
-                    if (w.air()) chunk.setBlockState(w.pos(), Blocks.AIR.defaultBlockState(), 0);
-                    else if (w.controls() == null) chunk.setBlockState(w.pos(), w.material(), 0);
-                    else dev.chysalis.ripen.compat.Recipes.place(chunk, w.pos(), w.material(), w.kind(), w.controls(), w.top());
-                    done.add(w.pos());
-                }
+                TerrainWriter.Sink sink = new TerrainWriter.Sink() {
+                    public void set(BlockPos pos, BlockState state) {
+                        chunk.setBlockState(pos, state, 0);
+                    }
+
+                    public void recipe(BlockPos pos, BlockState mat, int kind, int[] controls, int top) {
+                        dev.chysalis.ripen.compat.Recipes.place(chunk, pos, mat, kind, controls, top);
+                    }
+                };
+                for (ChiselPass.Write w : r.writes()) if (TerrainWriter.write(w, cfg, sink)) done.add(w.pos());
                 if (!done.isEmpty()) RipenEvents.CHUNK_RIPENED.invoker().onChunkRipened(level, chunk, done);
                 return;
             }
@@ -165,12 +169,16 @@ public final class RipenPass {
                 level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
             List<BlockPos> done = new ArrayList<>();
-            for (ChiselPass.Write w : r.writes()) {
-                if (w.air()) level.setBlock(w.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                else if (w.controls() == null) level.setBlock(w.pos(), w.material(), Block.UPDATE_CLIENTS);
-                else dev.chysalis.ripen.compat.Recipes.place(level, w.pos(), w.material(), w.kind(), w.controls(), w.top());
-                done.add(w.pos());
-            }
+            TerrainWriter.Sink sink = new TerrainWriter.Sink() {
+                public void set(BlockPos pos, BlockState state) {
+                    level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+                }
+
+                public void recipe(BlockPos pos, BlockState mat, int kind, int[] controls, int top) {
+                    dev.chysalis.ripen.compat.Recipes.place(level, pos, mat, kind, controls, top);
+                }
+            };
+            for (ChiselPass.Write w : r.writes()) if (TerrainWriter.write(w, cfg, sink)) done.add(w.pos());
             if (!done.isEmpty()) RipenEvents.CHUNK_RIPENED.invoker().onChunkRipened(level, chunk, done);
             return done.size();
         }
@@ -188,7 +196,8 @@ public final class RipenPass {
     /** True if the chiseled algorithm runs (chosen and Chysalis 0.5+ present); else Carved and Smooth. */
     public static boolean chiseled(RipenConfig cfg) {
         if (!RipenConfig.CHISELED.equals(cfg.algorithm)) return false;
-        if (dev.chysalis.ripen.compat.Recipes.AVAILABLE) return true;
+        // the shape catalogue needs no Chysalis (only working the blocks with tools does)
+        if (dev.chysalis.ripen.compat.Recipes.AVAILABLE || TerrainWriter.shapes(cfg)) return true;
         if (!fallbackWarned) {
             fallbackWarned = true;
             Ripen.LOG.warn("Ripen: the \"chiseled\" algorithm needs Chysalis 0.5.0 or newer; using \"Carved and Smooth\" instead");
@@ -207,7 +216,8 @@ public final class RipenPass {
         for (int si = 0; si < sections.length; si++) {
             var section = sections[si];
             if (section == null || section.hasOnlyAir()
-                    || !section.maybeHas(s -> s.getBlock() instanceof RipenedBlock || Scanner.isChiseled(s))) continue;
+                    || !section.maybeHas(s -> s.getBlock() instanceof RipenedBlock || s.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock
+                    || Scanner.isChiseled(s))) continue;
             int y0 = chunk.getSectionYFromSectionIndex(si) << 4;
             for (int y = 0; y < 16; y++)
                 for (int z = 0; z < 16; z++)
@@ -216,7 +226,8 @@ public final class RipenPass {
                         if (s.getBlock() instanceof RipenedBlock r) {
                             level.setBlock(pos.set(x0 + x, y0 + y, z0 + z), r.materialState(), Block.UPDATE_CLIENTS);
                             n++;
-                        } else if (Scanner.isChiseled(s) && ChiselPass.restore(level, pos.set(x0 + x, y0 + y, z0 + z))) {
+                        } else if ((s.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock || Scanner.isChiseled(s))
+                                && ChiselPass.restore(level, pos.set(x0 + x, y0 + y, z0 + z))) {
                             n++;
                         }
                     }

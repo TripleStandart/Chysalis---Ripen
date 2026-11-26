@@ -3,6 +3,7 @@ package dev.chysalis.ripen.test;
 import dev.chysalis.ripen.api.RipenApi;
 import dev.chysalis.ripen.block.RipenBlocks;
 import dev.chysalis.ripen.block.RipenedBlock;
+import dev.chysalis.ripen.block.TerrainBlock;
 import dev.chysalis.ripen.gen.RipenPass;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,21 @@ public class RipenGameTest {
             }
     }
 
+    /** Runs a test body with one algorithm (the world's config), restoring the setting afterwards. */
+    private static void with(String algorithm, Runnable body) {
+        dev.chysalis.ripen.config.RipenConfig cfg = dev.chysalis.ripen.config.RipenConfig.get();
+        String old = cfg.algorithm;
+        cfg.algorithm = algorithm;
+        try {
+            body.run();
+        } finally {
+            cfg.algorithm = old;
+        }
+    }
+
+    private static final String CARVED = dev.chysalis.ripen.config.RipenConfig.CARVED_SMOOTH;
+    private static final String CHISELED = dev.chysalis.ripen.config.RipenConfig.CHISELED;
+
     private static void build(GameTestHelper h) {
         for (int x = 0; x < 8; x++)
             for (int z = 0; z < 8; z++) {
@@ -51,11 +67,13 @@ public class RipenGameTest {
             for (int z = 2; z <= 5; z++) h.setBlock(new BlockPos(x, 2, z), Blocks.GRASS_BLOCK.defaultBlockState());
     }
 
+    // ---- Carved and Smooth (block-state slopes) ----------------------------------------------------
+
     @GameTest
     public void plateauRipens(GameTestHelper h) {
         check(h, RipenBlocks.forMaterial(Blocks.GRASS_BLOCK) != null, "grass must have a ripened block");
         build(h);
-        ripenAround(h, new BlockPos(4, 2, 4));
+        with(CARVED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
 
         BlockState north = h.getBlockState(new BlockPos(3, 2, 2));
         BlockState corner = h.getBlockState(new BlockPos(2, 2, 2));
@@ -68,7 +86,6 @@ public class RipenGameTest {
         check(h, middle.is(Blocks.GRASS_BLOCK), "middle should stay full, is " + middle);
         check(h, h.getBlockState(new BlockPos(3, 1, 3)).is(Blocks.GRASS_BLOCK), "ground below must not change");
         check(h, RipenApi.material(north).is(Blocks.GRASS_BLOCK), "material should be grass");
-        // walkable: the collision top at the uphill side is near 1, at the downhill side near 0
         double top = RipenApi.surfaceY(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2)), 0.5, 0.5) - h.absolutePos(new BlockPos(3, 2, 2)).getY();
         check(h, Math.abs(top - 0.5) < 1e-3, "slope should be half high in the middle, is " + top);
         h.succeed();
@@ -77,9 +94,9 @@ public class RipenGameTest {
     @GameTest
     public void ripeningTwiceChangesNothing(GameTestHelper h) {
         build(h);
-        ripenAround(h, new BlockPos(4, 2, 4));
+        with(CARVED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
         BlockState a = h.getBlockState(new BlockPos(3, 2, 2));
-        ripenAround(h, new BlockPos(4, 2, 4));
+        with(CARVED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
         check(h, h.getBlockState(new BlockPos(3, 2, 2)) == a, "second pass must not change the result");
         h.succeed();
     }
@@ -87,7 +104,39 @@ public class RipenGameTest {
     @GameTest
     public void restoreGivesFullBlocksBack(GameTestHelper h) {
         build(h);
-        ripenAround(h, new BlockPos(4, 2, 4));
+        with(CARVED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
+        check(h, RipenApi.restore(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2))), "restore should work");
+        check(h, h.getBlockState(new BlockPos(3, 2, 2)).is(Blocks.GRASS_BLOCK), "restored block should be grass");
+        h.succeed();
+    }
+
+    // ---- Chiseled, shape catalogue (default; needs no Chysalis) ---------------------------------------
+
+    @GameTest
+    public void plateauBecomesCatalogueTerrain(GameTestHelper h) {
+        check(h, RipenBlocks.terrain(Blocks.GRASS_BLOCK) != null, "grass must have a catalogue block");
+        build(h);
+        with(CHISELED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
+        BlockState north = h.getBlockState(new BlockPos(3, 2, 2));
+        check(h, north.getBlock() instanceof TerrainBlock, "north edge should be catalogue terrain, is " + north);
+        check(h, ((TerrainBlock) north.getBlock()).material() == Blocks.GRASS_BLOCK, "material should be grass");
+        int[] c = TerrainBlock.corners(north);
+        check(h, c[0] < c[2] && c[1] < c[3], "north edge should slope down to the north, corners " + java.util.Arrays.toString(c));
+        check(h, !h.getLevel().getBlockState(h.absolutePos(new BlockPos(3, 2, 2))).hasBlockEntity(), "no block entity");
+        check(h, h.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.GRASS_BLOCK), "middle should stay full");
+        check(h, h.getBlockState(new BlockPos(3, 1, 3)).is(Blocks.GRASS_BLOCK), "ground below the plateau must not change");
+        double top = RipenApi.surfaceY(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2)), 0.5, 0.5) - h.absolutePos(new BlockPos(3, 2, 2)).getY();
+        check(h, top > 0.2 && top < 1.0, "surface in the middle of the edge should be part way up, is " + top);
+        h.succeed();
+    }
+
+    @GameTest
+    public void catalogueTwiceChangesNothingAndRestores(GameTestHelper h) {
+        build(h);
+        with(CHISELED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
+        BlockState a = h.getBlockState(new BlockPos(3, 2, 2));
+        with(CHISELED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
+        check(h, h.getBlockState(new BlockPos(3, 2, 2)) == a, "second pass must not change the result");
         check(h, RipenApi.restore(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 2))), "restore should work");
         check(h, h.getBlockState(new BlockPos(3, 2, 2)).is(Blocks.GRASS_BLOCK), "restored block should be grass");
         h.succeed();
@@ -98,9 +147,9 @@ public class RipenGameTest {
         build(h);
         h.setBlock(new BlockPos(3, 3, 2), Blocks.POPPY.defaultBlockState());
         h.setBlock(new BlockPos(4, 3, 2), Blocks.OAK_SAPLING.defaultBlockState());
-        ripenAround(h, new BlockPos(4, 2, 4));
+        with(CHISELED, () -> ripenAround(h, new BlockPos(4, 2, 4)));
         check(h, h.getBlockState(new BlockPos(3, 3, 2)).isAir(), "small flower is cleared (no Propagate)");
-        check(h, h.getBlockState(new BlockPos(3, 2, 2)).getBlock() instanceof RipenedBlock, "block under it is reshaped");
+        check(h, !h.getBlockState(new BlockPos(3, 2, 2)).is(Blocks.GRASS_BLOCK), "block under it is reshaped");
         check(h, h.getBlockState(new BlockPos(4, 3, 2)).is(Blocks.OAK_SAPLING), "sapling stays");
         check(h, h.getBlockState(new BlockPos(4, 2, 2)).is(Blocks.GRASS_BLOCK), "block under a sapling stays full");
         h.succeed();

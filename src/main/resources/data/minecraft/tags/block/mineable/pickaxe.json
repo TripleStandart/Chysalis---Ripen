@@ -6,7 +6,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/stone",
+      "required": false
+    },
+    {
       "id": "ripen:deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/deepslate",
       "required": false
     },
     {
@@ -14,7 +22,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/andesite",
+      "required": false
+    },
+    {
       "id": "ripen:diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/diorite",
       "required": false
     },
     {
@@ -22,7 +38,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/granite",
+      "required": false
+    },
+    {
       "id": "ripen:tuff",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/tuff",
       "required": false
     },
     {
@@ -30,7 +54,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/calcite",
+      "required": false
+    },
+    {
       "id": "ripen:dripstone_block",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/dripstone_block",
       "required": false
     },
     {
@@ -38,7 +70,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/sandstone",
+      "required": false
+    },
+    {
       "id": "ripen:red_sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/red_sandstone",
       "required": false
     },
     {
@@ -46,7 +86,63 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/netherrack",
+      "required": false
+    },
+    {
       "id": "ripen:end_stone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/end_stone",
+      "required": false
+    },
+    {
+      "id": "ripen:packed_ice",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/packed_ice",
+      "required": false
+    },
+    {
+      "id": "ripen:blackstone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/blackstone",
+      "required": false
+    },
+    {
+      "id": "ripen:basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/warped_nylium",
       "required": false
     },
     {
@@ -54,7 +150,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:white_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/white_terracotta",
       "required": false
     },
     {
@@ -62,7 +166,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/orange_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:magenta_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/magenta_terracotta",
       "required": false
     },
     {
@@ -70,7 +182,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/light_blue_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:yellow_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/yellow_terracotta",
       "required": false
     },
     {
@@ -78,7 +198,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/lime_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:pink_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/pink_terracotta",
       "required": false
     },
     {
@@ -86,7 +214,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/gray_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:light_gray_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/light_gray_terracotta",
       "required": false
     },
     {
@@ -94,7 +230,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/cyan_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:purple_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/purple_terracotta",
       "required": false
     },
     {
@@ -102,7 +246,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/blue_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:brown_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/brown_terracotta",
       "required": false
     },
     {
@@ -110,11 +262,23 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/green_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:red_terracotta",
       "required": false
     },
     {
+      "id": "ripen:terrain/red_terracotta",
+      "required": false
+    },
+    {
       "id": "ripen:black_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/black_terracotta",
       "required": false
     }
   ]

@@ -51,6 +51,8 @@ final class SettingsButtons {
                         new Choice<>(RipenConfig.CARVED_SMOOTH, "carved_smooth"),
                         new Choice<>(RipenConfig.OFF, "off")),
                 () -> cfg.algorithm, v -> cfg.algorithm = v, changed));
+        out.add(cycle("storage", List.of(new Choice<>(RipenConfig.STORAGE_SHAPES, "shapes"), new Choice<>(RipenConfig.STORAGE_PRECISE, "precise")),
+                () -> cfg.storage, v -> cfg.storage = v, changed));
         out.add(cycle("blocky", List.of(new Choice<>(0f, "none"), new Choice<>(0.03f, "few"), new Choice<>(0.12f, "some"), new Choice<>(0.3f, "many")),
                 () -> nearest(cfg.blocky_patches, 0f, 0.03f, 0.12f, 0.3f), v -> cfg.blocky_patches = v, changed));
         out.add(cycle("rock", List.of(new Choice<>(0.05f, "soft"), new Choice<>(0.15f, "normal"), new Choice<>(0.4f, "sharp")),
@@ -76,9 +78,11 @@ final class SettingsButtons {
                 cycle("natural_drops", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
                         () -> cfg.natural_blocks_drop_full, v -> cfg.natural_blocks_drop_full = v, changed),
                 cycle("render_style", List.of(new Choice<>("smooth", "smooth"), new Choice<>("smooth_fine", "smooth_fine"),
-                                new Choice<>("terraced", "terraced"), new Choice<>("bits", "bits")),
+                                new Choice<>("fast", "fast"), new Choice<>("terraced", "terraced"), new Choice<>("chunky", "chunky"),
+                                new Choice<>("bits", "bits")),
                         () -> cfg.render_style, v -> {
                             cfg.render_style = v;
+                            TerrainMesher.clear();
                             var mc = net.minecraft.client.Minecraft.getInstance();
                             if (mc.levelExtractor != null && mc.level != null) mc.levelExtractor.allChanged(); // redraw terrain
                         }, changed));

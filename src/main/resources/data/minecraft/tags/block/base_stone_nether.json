@@ -4,6 +4,26 @@
     {
       "id": "ripen:netherrack",
       "required": false
+    },
+    {
+      "id": "ripen:terrain/netherrack",
+      "required": false
+    },
+    {
+      "id": "ripen:blackstone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/blackstone",
+      "required": false
+    },
+    {
+      "id": "ripen:basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/basalt",
+      "required": false
     }
   ]
 }

@@ -31,10 +31,15 @@ public final class Promote {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (!ChysalisCompat.AVAILABLE || !isChysalisTool(player.getItemInHand(hand))) return InteractionResult.PASS;
             BlockState st = level.getBlockState(hit.getBlockPos());
-            if (!(st.getBlock() instanceof RipenedBlock)) return InteractionResult.PASS;
+            if (!(st.getBlock() instanceof RipenedBlock) && !needsLoosening(st)) return InteractionResult.PASS;
             if (player instanceof ServerPlayer sp) promote(sp, hit.getBlockPos());
             return InteractionResult.SUCCESS;
         });
+    }
+
+    /** Catalogue terrain on a Chysalis without registerBlockBits (older than 0.6.0): loosen it like ripened ground. */
+    public static boolean needsLoosening(BlockState st) {
+        return st.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock && !ChysalisCompat.BLOCK_BITS;
     }
 
     public static boolean isChysalisTool(ItemStack stack) {
@@ -47,6 +52,13 @@ public final class Promote {
         if (player.distanceToSqr(Vec3.atCenterOf(pos)) > 8 * 8) return;
         if (!level.mayInteract(player, pos) || !player.mayBuild()) return;
         BlockState st = level.getBlockState(pos);
+        if (needsLoosening(st)) {
+            var t = (dev.chysalis.ripen.block.TerrainBlock) st.getBlock();
+            if (ChysalisCompat.promoteMask(player, level, pos, t.materialState(),
+                    dev.chysalis.ripen.block.TerrainBits.mask(dev.chysalis.ripen.block.TerrainBlock.index(st)), true))
+                player.sendSystemMessage(Component.translatable("ripen.message.loosened"), true);
+            return;
+        }
         if (!(st.getBlock() instanceof RipenedBlock r)) return;
         if (ChysalisCompat.promote(player, level, pos, r.materialState(), RipenedBlock.corners(st)))
             player.sendSystemMessage(Component.translatable("ripen.message.loosened"), true);

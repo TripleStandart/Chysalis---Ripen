@@ -44,6 +44,49 @@ public final class ChysalisCompat {
         }
     }
 
+    /** True once Chysalis (0.6.0+) reads catalogue terrain blocks as bits itself (no "loosen" click needed). */
+    public static boolean BLOCK_BITS;
+
+    /** Registers the catalogue terrain blocks with Chysalis 0.6.0+ ({@code ChysalisApi.registerBlockBits}). */
+    public static void registerTerrainBits(Iterable<dev.chysalis.ripen.block.TerrainBlock> blocks) {
+        if (!AVAILABLE) return;
+        try {
+            ClassLoader cl = ChysalisCompat.class.getClassLoader();
+            Class<?> api = Class.forName("dev.chysalis.api.ChysalisApi", true, cl);
+            Class<?> iface = Class.forName("dev.chysalis.api.BlockBits", true, cl);
+            var reg = java.lang.invoke.MethodHandles.publicLookup().findStatic(api, "registerBlockBits",
+                    java.lang.invoke.MethodType.methodType(void.class, net.minecraft.world.level.block.Block.class, iface));
+            Object bits = java.lang.reflect.Proxy.newProxyInstance(cl, new Class<?>[]{iface}, (proxy, m, a) -> switch (m.getName()) {
+                case "material" -> ((dev.chysalis.ripen.block.TerrainBlock) ((BlockState) a[0]).getBlock()).materialState();
+                case "mask" -> dev.chysalis.ripen.block.TerrainBits.mask(dev.chysalis.ripen.block.TerrainBlock.index((BlockState) a[0]));
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "equals" -> proxy == a[0];
+                default -> "ripen terrain bits";
+            });
+            for (var b : blocks) reg.invoke(b, bits);
+            BLOCK_BITS = true;
+        } catch (Throwable t) {
+            Ripen.LOG.info("Ripen: Chysalis without registerBlockBits (needs 0.6.0+): generated terrain is loosened by the first tool click ({})", t.toString());
+        }
+    }
+
+    /** Turns the block into a Chysalis chiseled block of one material with the given mask (x + 16 * (y + 16 * z)). */
+    public static boolean promoteMask(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState material, byte[] mask, boolean guarded) {
+        if (!AVAILABLE) return false;
+        try {
+            boolean[] solid = new boolean[4096];
+            for (int i = 0; i < 4096; i++) solid[i] = mask[i] != 0;
+            @SuppressWarnings("unchecked")
+            dev.chysalis.voxel.VoxelGrid<BlockState> grid = (dev.chysalis.voxel.VoxelGrid<BlockState>) Api.grid(material, solid);
+            if (guarded) dev.chysalis.api.ChysalisApi.runGuarded(player, pos, () -> dev.chysalis.api.ChysalisApi.writeBits(level, pos, grid));
+            else dev.chysalis.api.ChysalisApi.writeBits(level, pos, grid);
+            return true;
+        } catch (LinkageError e) {
+            Ripen.LOG.error("Ripen: Chysalis API call failed", e);
+            return false;
+        }
+    }
+
     /** A Chysalis voxel grid of one material from a solid mask (index x + 16 * (y + 16 * z)). Chysalis must be present. */
     static Object grid(BlockState material, boolean[] solid) {
         return Api.grid(material, solid);

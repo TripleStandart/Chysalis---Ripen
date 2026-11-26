@@ -38,9 +38,11 @@ public final class RipenBlocks {
             "yellow_terracotta", "lime_terracotta", "pink_terracotta", "gray_terracotta", "light_gray_terracotta",
             "cyan_terracotta", "purple_terracotta", "blue_terracotta", "brown_terracotta", "green_terracotta",
             "red_terracotta", "black_terracotta",
-            "netherrack", "soul_soil", "end_stone");
+            "netherrack", "soul_soil", "end_stone",
+            "packed_ice", "blackstone", "basalt", "smooth_basalt", "crimson_nylium", "warped_nylium");
 
     private static final Map<Block, RipenedBlock> BY_MATERIAL = new ConcurrentHashMap<>();
+    private static final Map<Block, TerrainBlock> TERRAIN = new ConcurrentHashMap<>();
     private static final Set<Identifier> WANTED_MODDED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private RipenBlocks() {}
@@ -73,7 +75,7 @@ public final class RipenBlocks {
     }
 
     private static void register(Identifier materialId, Block material) {
-        if (material == Blocks.AIR || material instanceof RipenedBlock || BY_MATERIAL.containsKey(material)) return;
+        if (material == Blocks.AIR || material instanceof RipenedBlock || material instanceof TerrainBlock || BY_MATERIAL.containsKey(material)) return;
         if (material.defaultBlockState().hasBlockEntity()) {
             Ripen.LOG.warn("Ripen: {} has a block entity and can't ripen", materialId);
             return;
@@ -87,6 +89,22 @@ public final class RipenBlocks {
                 .overrideDescription(material.getDescriptionId());
         RipenedBlock block = Registry.register(BuiltInRegistries.BLOCK, key, new RipenedBlock(material, props));
         BY_MATERIAL.put(material, block);
+        // the shape catalogue block of the same material (chiseled algorithm, "shapes" storage)
+        ResourceKey<Block> tkey = ResourceKey.create(Registries.BLOCK, Ripen.id("terrain/" + path));
+        BlockBehaviour.Properties tprops = BlockBehaviour.Properties.ofFullCopy(material)
+                .setId(tkey)
+                .overrideLootTable(material.getLootTable())
+                .overrideDescription(material.getDescriptionId());
+        TERRAIN.put(material, Registry.register(BuiltInRegistries.BLOCK, tkey, new TerrainBlock(material, tprops)));
+    }
+
+    /** The catalogue terrain block of a material, or null. */
+    public static TerrainBlock terrain(Block material) {
+        return TERRAIN.get(material);
+    }
+
+    public static Collection<TerrainBlock> allTerrain() {
+        return Collections.unmodifiableCollection(TERRAIN.values());
     }
 
     /** The ripened block of a material, or null if the material doesn't ripen. */

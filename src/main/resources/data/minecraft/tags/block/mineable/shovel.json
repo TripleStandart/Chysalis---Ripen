@@ -6,7 +6,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/grass_block",
+      "required": false
+    },
+    {
       "id": "ripen:dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/dirt",
       "required": false
     },
     {
@@ -14,7 +22,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/coarse_dirt",
+      "required": false
+    },
+    {
       "id": "ripen:rooted_dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/rooted_dirt",
       "required": false
     },
     {
@@ -22,7 +38,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/podzol",
+      "required": false
+    },
+    {
       "id": "ripen:mycelium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/mycelium",
       "required": false
     },
     {
@@ -30,7 +54,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/mud",
+      "required": false
+    },
+    {
       "id": "ripen:sand",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/sand",
       "required": false
     },
     {
@@ -38,7 +70,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/red_sand",
+      "required": false
+    },
+    {
       "id": "ripen:gravel",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/gravel",
       "required": false
     },
     {
@@ -46,11 +86,23 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/clay",
+      "required": false
+    },
+    {
       "id": "ripen:snow_block",
       "required": false
     },
     {
+      "id": "ripen:terrain/snow_block",
+      "required": false
+    },
+    {
       "id": "ripen:soul_soil",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/soul_soil",
       "required": false
     }
   ]

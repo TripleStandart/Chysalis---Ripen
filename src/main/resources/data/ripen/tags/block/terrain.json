@@ -1,0 +1,205 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:terrain/grass_block",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/coarse_dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/rooted_dirt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/podzol",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/mycelium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/mud",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/moss_block",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/pale_moss_block",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/sand",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/red_sand",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/gravel",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/clay",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/snow_block",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/stone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/deepslate",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/andesite",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/diorite",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/granite",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/tuff",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/calcite",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/dripstone_block",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/red_sandstone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/netherrack",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/soul_soil",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/end_stone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/packed_ice",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/blackstone",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/warped_nylium",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/white_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/orange_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/magenta_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/light_blue_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/yellow_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/lime_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/pink_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/gray_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/light_gray_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/cyan_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/purple_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/blue_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/brown_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/green_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/red_terracotta",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/black_terracotta",
+      "required": false
+    }
+  ]
+}

@@ -20,6 +20,10 @@ final class Tints {
                 var sources = colors.getTintSources(b.materialState());
                 if (sources != null && !sources.isEmpty()) colors.register(sources, b);
             }
+            for (var b : RipenBlocks.allTerrain()) {
+                var sources = colors.getTintSources(b.materialState());
+                if (sources != null && !sources.isEmpty()) colors.register(sources, b);
+            }
         } catch (Throwable t) {
             Ripen.LOG.error("Ripen: could not copy biome tints to ripened blocks (they will look grey)", t);
         }

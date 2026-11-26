@@ -6,7 +6,15 @@
       "required": false
     },
     {
+      "id": "ripen:terrain/sand",
+      "required": false
+    },
+    {
       "id": "ripen:red_sand",
+      "required": false
+    },
+    {
+      "id": "ripen:terrain/red_sand",
       "required": false
     }
   ]
