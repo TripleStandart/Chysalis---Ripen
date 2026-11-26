@@ -71,27 +71,48 @@ final class GrassSides {
         return !v.getBlockState(n).isCollisionShapeFullBlock(v, n);
     }
 
+    /** How far a wall is followed up and down (blocks of height). */
+    private static final int REACH = 6;
+    /** Horizontal offset allowed per block of height: slopes down to 1:2 (stairs of 2-deep steps) count as a wall. */
+    private static final int SLANT = 2;
+
+    /**
+     * Height of the wall that continues from this block upwards (dir = +1, stepping back, away from the face) or
+     * downwards (dir = -1, stepping forward). A block straight above / below counts 1; a step that is set back
+     * (a slanted wall, stairs) counts half, so a staircase greens up more slowly than a straight wall.
+     */
+    private static float follow(BlockAndTintGetter v, BlockPos pos, Direction d, int dir) {
+        Direction horizontal = dir > 0 ? d.getOpposite() : d;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        float height = 0;
+        int offset = 0;
+        for (int k = 1; k <= REACH; k++) {
+            boolean found = false;
+            for (int j = 0; j <= SLANT; j++) {
+                m.set(pos).move(0, dir * k, 0).move(horizontal, offset + j);
+                if (wall(v, m, v.getBlockState(m)) && open(v, m, d)) {
+                    offset += j;
+                    height += j == 0 ? 1f : 0.5f;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) break;
+        }
+        return height;
+    }
+
     /** Level of this block's side towards d, before smoothing. */
     private static int raw(BlockAndTintGetter v, BlockPos pos, Direction d) {
-        int above = 0, below = 0;
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int k = 1; k <= 4; k++) {
-            m.setWithOffset(pos, 0, k, 0);
-            if (wall(v, m, v.getBlockState(m)) && open(v, m, d)) above++;
-            else break;
-        }
+        float above = follow(v, pos, d, 1), below = follow(v, pos, d, -1);
         boolean covered = false;
         if (above == 0) {
-            m.setWithOffset(pos, 0, 1, 0);
-            BlockState up = v.getBlockState(m);
-            covered = up.isCollisionShapeFullBlock(v, m) && !(up.getBlock() instanceof TerrainBlock); // under an overhang
+            BlockPos up = pos.above();
+            BlockState us = v.getBlockState(up);
+            covered = us.isCollisionShapeFullBlock(v, up) && !(us.getBlock() instanceof TerrainBlock); // under an overhang
         }
-        for (int k = 1; k <= 4; k++) {
-            m.setWithOffset(pos, 0, -k, 0);
-            if (wall(v, m, v.getBlockState(m)) && open(v, m, d)) below++;
-            else break;
-        }
-        int level = Math.min(4 - above, 3 + below); // greener towards the top of a wall, dirt at the bottom of high walls
+        // greener towards the top of a wall, dirt at the bottom of high walls
+        int level = Math.round(Math.min(4 - above, 3 + below));
         if (covered) level = Math.min(level, 1);
         return Math.max(0, Math.min(4, level));
     }

@@ -1,8 +1,13 @@
-# Chysalis - Ripen: status (v0.4.2, 2026-11-26)
+# Chysalis - Ripen: status (v0.4.3, 2026-11-26)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.4.3 (slanted walls)
+- Natural grass sides follow walls diagonally: per block of height the wall may be set back up to 2 blocks (slopes to
+  1:2, stairs of 2-deep steps). Straight blocks count 1, set-back ones 0.5, up to 6 blocks up and down, so a staircase
+  greens up from its bottom step to its top instead of every step looking the same.
 
 ## 0.4.2 (texture variation)
 - Catalogue terrain: each block's textures get one of 8 orientations from its position (tops rotate and mirror,
