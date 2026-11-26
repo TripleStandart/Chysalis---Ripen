@@ -64,7 +64,8 @@ public class RipenClientGameTest implements FabricClientGameTest {
                 s.runCommand("fill 0 " + (201 + k) + " " + (z0 + 2 * k) + " 7 " + (201 + k) + " " + (z0 + 16) + " minecraft:grass_block");
             }
             s.runCommand("fill 10 201 " + (z0 + 4) + " 16 207 " + (z0 + 16) + " minecraft:grass_block");
-            s.runCommand("tp @p 8.5 205 " + (z0 - 7) + " 0 12");
+            s.runCommand("fill 7 204 " + (z0 - 8) + " 9 204 " + (z0 - 6) + " minecraft:glass"); // stand here (no flying)
+            s.runCommand("tp @p 8.5 205 " + (z0 - 7) + " 0 15");
             context.waitTicks(160);
             context.takeScreenshot("ripen_grass_sides");
         }
