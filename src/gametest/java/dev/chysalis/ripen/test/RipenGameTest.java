@@ -217,7 +217,7 @@ public class RipenGameTest {
         // solid stone up to y 11 with a room at y 2..4, its floor stepping down from x 3 to x 4
         for (int x = 0; x < 8; x++)
             for (int z = 0; z < 8; z++)
-                for (int y = 1; y <= 11; y++) {
+                for (int y = 0; y <= 11; y++) {
                     boolean room = x >= 1 && x <= 6 && z >= 1 && z <= 6 && y >= 2 && y <= 4 && !(x <= 3 && y == 2);
                     h.setBlock(new BlockPos(x, y, z), room ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState());
                 }
