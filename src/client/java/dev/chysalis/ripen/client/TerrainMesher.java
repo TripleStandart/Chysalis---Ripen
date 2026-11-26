@@ -144,8 +144,42 @@ final class TerrainMesher {
             if (cells == 0) side(e, faces, d, c, nc, grass, flip);
             else steppedSide(e, faces, d, c, nc, cells, style, grass, flip);
         }
-        if (!cull.test(Direction.DOWN))
+        if (!cull.test(Direction.DOWN)) bottom(e, faces, c, cells);
+    }
+
+    /**
+     * The underside, only below the part of the block that has something in it: a block that grows over a slope
+     * is empty along its low edge, and a full bottom face there showed as a paper-thin overhang with the
+     * material's underside (dirt under grass) above the block below.
+     */
+    private static void bottom(QuadEmitter e, Mesh faces, int[] c, int cells) {
+        int n = cells > 0 ? cells : 4;
+        boolean[] occ = new boolean[n * n];
+        boolean all = true;
+        int[] q = cells > 0 ? steps(c, cells) : null;
+        for (int j = 0; j < n; j++)
+            for (int i = 0; i < n; i++) {
+                boolean o = q != null ? q[i + n * j] > 0 : Math.round(TerrainBlock.height(c, (i + 0.5f) / n, (j + 0.5f) / n)) > 0;
+                occ[i + n * j] = o;
+                all &= o;
+            }
+        if (all) {
             Faces.polygon(e, faces, Direction.DOWN, new float[]{0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1}, null);
+            return;
+        }
+        for (int j = 0; j < n; j++) {
+            int i = 0;
+            while (i < n) {
+                if (!occ[i + n * j]) {
+                    i++;
+                    continue;
+                }
+                int i0 = i;
+                while (i < n && occ[i + n * j]) i++;
+                float x0 = i0 / (float) n, x1 = i / (float) n, z0 = j / (float) n, z1 = (j + 1) / (float) n;
+                Faces.polygon(e, faces, Direction.DOWN, new float[]{x0, 0, z1, x0, 0, z0, x1, 0, z0, x1, 0, z1}, null);
+            }
+        }
     }
 
     // ---- state-only geometry (cached) ------------------------------------------------------------
