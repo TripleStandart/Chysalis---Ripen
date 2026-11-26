@@ -50,15 +50,19 @@ final class CavePass {
             LevelChunkSection sec = src.section(x0, sy, z0);
             if (sec != null && (sec.hasOnlyAir() || !sec.maybeHas(BlockState::isAir))) continue; // all rock or all sky
             int yA = Math.max(minY + 1, sy << 4), yB = (sy << 4) + 15;
+            // fluids anywhere near: check each candidate's surroundings (else skip those reads)
+            LevelChunkSection up = src.section(x0, sy + 1, z0), down = src.section(x0, sy - 1, z0);
+            boolean fluidNear = sec == null || sec.hasFluid() || up == null || up.hasFluid() || down == null || down.hasFluid();
             for (int j = 0; j < 256; j++) {
-                int x = x0 + (j & 15), z = z0 + (j >> 4);
+                int lx = j & 15, lz = j >> 4, x = x0 + lx, z = z0 + lz;
                 if (limit[j] == Integer.MIN_VALUE) continue;
                 int lim = Math.min(yB, limit[j] - 1);
+                boolean checkWet = fluidNear || lx == 0 || lx == 15 || lz == 0 || lz == 15;
                 for (int y = yA; y <= lim; y++) {
-                    BlockState s = src.get(x, y, z);
+                    BlockState s = sec != null ? sec.getBlockState(lx, y & 15, lz) : src.get(x, y, z);
                     if (s.isAir() || !plain(s)) continue;
-                    if (src.get(x, y + 1, z).isAir()) floor(src, x, y, z, s, guards, writes);
-                    else if (cfg.cave_roofs && src.get(x, y - 1, z).isAir()) roof(src, x, y, z, s, guards, rough, seed, writes);
+                    if (src.get(x, y + 1, z).isAir()) floor(src, x, y, z, s, guards, checkWet, writes);
+                    else if (cfg.cave_roofs && src.get(x, y - 1, z).isAir()) roof(src, x, y, z, s, guards, rough, seed, checkWet, writes);
                 }
             }
         }
@@ -99,10 +103,10 @@ final class CavePass {
         return -16; // a step down or a drop
     }
 
-    private static void floor(ColumnSource src, int x, int y, int z, BlockState s, List<BoundingBox> guards,
+    private static void floor(ColumnSource src, int x, int y, int z, BlockState s, List<BoundingBox> guards, boolean checkWet,
                               List<ChiselPass.Write> writes) {
         TerrainBlock t = RipenBlocks.terrain(s.getBlock());
-        if (t == null || guarded(guards, x, y, z) || wet(src, x, y, z)) return;
+        if (t == null || guarded(guards, x, y, z) || checkWet && wet(src, x, y, z)) return;
         int[] h = new int[9];
         for (int dz = -1; dz <= 1; dz++)
             for (int dx = -1; dx <= 1; dx++)
@@ -137,9 +141,9 @@ final class CavePass {
     }
 
     private static void roof(ColumnSource src, int x, int y, int z, BlockState s, List<BoundingBox> guards, int rough, long seed,
-                             List<ChiselPass.Write> writes) {
+                             boolean checkWet, List<ChiselPass.Write> writes) {
         CeilingBlock t = RipenBlocks.ceiling(s.getBlock());
-        if (t == null || guarded(guards, x, y - 1, z) || wet(src, x, y - 1, z)) return;
+        if (t == null || guarded(guards, x, y - 1, z) || checkWet && wet(src, x, y - 1, z)) return;
         int[] h = new int[9];
         for (int dz = -1; dz <= 1; dz++)
             for (int dx = -1; dx <= 1; dx++)
