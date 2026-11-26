@@ -31,10 +31,18 @@ public final class RipenModel extends WrapperBlockStateModel {
         ModelLoadingPlugin.register(ctx -> {
             MaterialFaces.clear(); // runs on every resource reload
             TerrainMesher.clear();
+            GrassSides.clear();
             Tints.register();
             ctx.modifyBlockModelAfterBake().register(ModelModifier.WRAP_PHASE,
-                    (model, context) -> context.state().getBlock() instanceof RipenedBlock
-                            || context.state().getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock ? new RipenModel(model) : model);
+                    (model, context) -> {
+                        BlockState st = context.state();
+                        if (st.getBlock() instanceof RipenedBlock || st.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock)
+                            return new RipenModel(model);
+                        if (st.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
+                                && !st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY))
+                            return new GrassModel(model);
+                        return model;
+                    });
         });
     }
 

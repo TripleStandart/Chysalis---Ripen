@@ -75,6 +75,13 @@ final class SettingsButtons {
     /** Gameplay / display buttons (global settings). */
     static List<Button> gameplay(RipenConfig cfg, Runnable changed) {
         return List.of(
+                cycle("grass_sides", List.of(new Choice<>("natural", "natural"), new Choice<>("vanilla", "vanilla")),
+                        () -> cfg.grass_sides, v -> {
+                            cfg.grass_sides = v;
+                            TerrainMesher.clear();
+                            var mc = net.minecraft.client.Minecraft.getInstance();
+                            if (mc.levelExtractor != null && mc.level != null) mc.levelExtractor.allChanged();
+                        }, changed),
                 cycle("natural_drops", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
                         () -> cfg.natural_blocks_drop_full, v -> cfg.natural_blocks_drop_full = v, changed),
                 cycle("render_style", List.of(new Choice<>("smooth", "smooth"), new Choice<>("smooth_fine", "smooth_fine"),

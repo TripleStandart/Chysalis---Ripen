@@ -30,6 +30,8 @@ final class TerrainMesher {
     private TerrainMesher() {}
 
     private static final Map<BlockState, Mesh> TOPS = new ConcurrentHashMap<>();
+    /** Set while building the cached part of a grass block (risers use full grass sides). */
+    private static final ThreadLocal<Boolean> GRASS = ThreadLocal.withInitial(() -> false);
 
     /** Drops cached meshes (style change, resource reload). */
     static void clear() {
@@ -58,7 +60,12 @@ final class TerrainMesher {
         Mesh top = TOPS.get(state);
         if (top == null) {
             MutableMesh mm = Renderer.get().mutableMesh();
-            buildTop(mm.emitter(), faces, TerrainBlock.corners(state), style);
+            GRASS.set(GrassSides.isGrass(mat));
+            try {
+                buildTop(mm.emitter(), faces, TerrainBlock.corners(state), style);
+            } finally {
+                GRASS.set(false);
+            }
             top = mm.immutableCopy();
             TOPS.put(state, top);
         }
@@ -69,8 +76,10 @@ final class TerrainMesher {
             if (cull.test(d)) continue;
             BlockState n = view.getBlockState(pos.relative(d));
             int[] nc = n.getBlock() instanceof TerrainBlock ? TerrainBlock.corners(n) : null;
-            if (cells == 0) side(e, faces, d, c, nc);
-            else steppedSide(e, faces, d, c, nc, cells, style);
+            int grass = GrassSides.enabled() && GrassSides.isGrass(mat) ? GrassSides.level(view, pos, d) : -1;
+            boolean flip = GrassSides.flip(pos, d);
+            if (cells == 0) side(e, faces, d, c, nc, grass, flip);
+            else steppedSide(e, faces, d, c, nc, cells, style, grass, flip);
         }
         if (!cull.test(Direction.DOWN))
             Faces.polygon(e, faces, Direction.DOWN, new float[]{0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1}, null);
@@ -154,12 +163,14 @@ final class TerrainMesher {
 
     private static void riser(QuadEmitter e, Mesh faces, float at, int k, int cells, float h0, float h1, boolean alongX) {
         if (Math.abs(h0 - h1) < 1e-4f) return;
+        boolean grassMaterial = GRASS.get();
         float a = k / (float) cells, b = (k + 1) / (float) cells;
         float top = Math.max(h0, h1), bot = Math.min(h0, h1);
         Direction d = alongX ? (h0 > h1 ? Direction.EAST : Direction.WEST) : (h0 > h1 ? Direction.SOUTH : Direction.NORTH);
         float[] pa = alongX ? new float[]{at, a} : new float[]{a, at};
         float[] pb = alongX ? new float[]{at, b} : new float[]{b, at};
-        Faces.sideQuad(e, faces, d, pa, pb, top, top, bot, bot);
+        if (GrassSides.enabled() && grassMaterial) GrassSides.side(e, faces, d, pa, pb, top, top, bot, bot, 4, false);
+        else Faces.sideQuad(e, faces, d, pa, pb, top, top, bot, bot);
     }
 
     // ---- sides (per block: depend on the neighbour) ------------------------------------------------
@@ -175,7 +186,14 @@ final class TerrainMesher {
     }
 
     /** Linear edge: draw where this block's edge rises above the neighbour's matching edge. */
-    private static void side(QuadEmitter e, Mesh faces, Direction d, int[] c, int[] nc) {
+    /** Side quad: the material's own faces, or natural grass at {@code grass} (0..4) when that is >= 0. */
+    private static void sideQuad(QuadEmitter e, Mesh faces, Direction d, float[] a, float[] b, float ta, float tb, float ba, float bb,
+                                 int grass, boolean flip) {
+        if (grass >= 0) GrassSides.side(e, faces, d, a, b, ta, tb, ba, bb, grass, flip);
+        else Faces.sideQuad(e, faces, d, a, b, ta, tb, ba, bb);
+    }
+
+    private static void side(QuadEmitter e, Mesh faces, Direction d, int[] c, int[] nc, int grass, boolean flip) {
         int[] a = edge(c, d);
         int[] b = nc == null ? new int[]{0, 0} : edge(nc, d.getOpposite());
         float a0 = a[0] / 16f, a1 = a[1] / 16f, b0 = b[0] / 16f, b1 = b[1] / 16f;
@@ -183,18 +201,19 @@ final class TerrainMesher {
         if (!in0 && !in1) return;
         float[] p0 = Faces.edgePoint(d, 0f), p1 = Faces.edgePoint(d, 1f);
         if (in0 && in1) {
-            Faces.sideQuad(e, faces, d, p0, p1, a0, a1, b0, b1);
+            sideQuad(e, faces, d, p0, p1, a0, a1, b0, b1, grass, flip);
             return;
         }
         // the edges cross: only the part where this block is higher (a triangle)
         float t = (a0 - b0) / ((a0 - b0) - (a1 - b1));
         float[] pm = Faces.edgePoint(d, t);
         float hm = a0 + (a1 - a0) * t;
-        if (in0) Faces.sideQuad(e, faces, d, p0, pm, a0, hm, b0, hm);
-        else Faces.sideQuad(e, faces, d, pm, p1, hm, a1, hm, b1);
+        if (in0) sideQuad(e, faces, d, p0, pm, a0, hm, b0, hm, grass, flip);
+        else sideQuad(e, faces, d, pm, p1, hm, a1, hm, b1, grass, flip);
     }
 
-    private static void steppedSide(QuadEmitter e, Mesh faces, Direction d, int[] c, int[] nc, int cells, String style) {
+    private static void steppedSide(QuadEmitter e, Mesh faces, Direction d, int[] c, int[] nc, int cells, String style,
+                                    int grass, boolean flip) {
         int[] q = steps(c, cells);
         int[] nq = nc == null ? null : steps(nc, cells);
         for (int k = 0; k < cells; k++) {
@@ -208,7 +227,7 @@ final class TerrainMesher {
             }
             if (top <= bot + 1e-4f) continue;
             float a = k / (float) cells, b = (k + 1) / (float) cells;
-            Faces.sideQuad(e, faces, d, Faces.edgePoint(d, a), Faces.edgePoint(d, b), top, top, bot, bot);
+            sideQuad(e, faces, d, Faces.edgePoint(d, a), Faces.edgePoint(d, b), top, top, bot, bot, grass, flip);
         }
     }
 }

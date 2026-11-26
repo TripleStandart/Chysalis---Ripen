@@ -51,6 +51,20 @@ public class RipenClientGameTest implements FabricClientGameTest {
             s.runCommand("tp @p 2.5 204 2.5 -45 40");
             context.waitTicks(60);
             context.takeScreenshot("ripen_test_hill_corner");
+
+            // natural grass sides: 1-block terraces (left) and a 7-high wall of grass blocks (right), vanilla blocks
+            s.runCommand("tp @p 108 210 -8 0 20");
+            context.waitTicks(60);
+            s.runCommand("fill 98 200 -2 118 220 18 minecraft:air");
+            s.runCommand("fill 98 200 -2 118 200 18 minecraft:dirt");
+            for (int k = 0; k < 6; k++) {
+                s.runCommand("fill 100 201 " + (2 * k) + " 107 " + (201 + k) + " 16 minecraft:dirt");
+                s.runCommand("fill 100 " + (201 + k) + " " + (2 * k) + " 107 " + (201 + k) + " 16 minecraft:grass_block");
+            }
+            s.runCommand("fill 110 201 4 116 207 16 minecraft:grass_block");
+            s.runCommand("tp @p 108 205 -7 0 12");
+            context.waitTicks(80);
+            context.takeScreenshot("ripen_grass_sides");
         }
     }
 }

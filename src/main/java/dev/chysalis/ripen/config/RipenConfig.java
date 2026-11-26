@@ -70,6 +70,12 @@ public final class RipenConfig {
     // "bits" only changes precise (recipe) blocks.
     public String render_style = "smooth";
     /**
+     * Client (global): sides of grass blocks (vanilla grass and Ripen's grass terrain). "natural" (default): grass
+     * scattered evenly over the side, thinning out down walls (dirt at the bottom of high walls); "vanilla": the
+     * usual green band on every block.
+     */
+    public String grass_sides = "natural";
+    /**
      * Gameplay (global): mining a chiseled block that world generation placed and nobody has edited gives
      * its material's normal drop (stone gives cobblestone, a full block) instead of a chiseled block.
      * Player-made chiseled blocks and structure blocks are never affected.
@@ -140,6 +146,7 @@ public final class RipenConfig {
         // global settings always come from config/ripen.json
         c.natural_blocks_drop_full = current.natural_blocks_drop_full;
         c.render_style = current.render_style;
+        c.grass_sides = current.grass_sides;
         c.extra_materials = current.extra_materials;
         if (created) c.saveTo(file);
         world = c;
@@ -209,6 +216,7 @@ public final class RipenConfig {
         max_depth = Math.max(1, Math.min(4, max_depth));
         render_style = render_style == null ? "smooth" : render_style.toLowerCase(Locale.ROOT);
         if (!RENDER_STYLES.contains(render_style)) render_style = "smooth";
+        grass_sides = "vanilla".equalsIgnoreCase(grass_sides) ? "vanilla" : "natural";
         storage = storage == null ? STORAGE_SHAPES : storage.toLowerCase(Locale.ROOT);
         if (!storage.equals(STORAGE_SHAPES) && !storage.equals(STORAGE_PRECISE)) storage = STORAGE_SHAPES;
         rock_sharpness = Math.max(0f, Math.min(1f, rock_sharpness));
