@@ -1,8 +1,30 @@
-# Chysalis - Ripen: status (v0.3.0, 2026-11-25)
+# Chysalis - Ripen: status (v0.4.0, 2026-11-26)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.4.0 (shape catalogue; Chysalis 0.6.0 optional)
+User feedback on 0.3: still very laggy, Smooth still seemed to show small bits, stuck with Distant Horizons.
+Idea from the user: a catalogue of common shapes, store only the shape id. Full list: `docs/OPTIMIZATIONS.md`.
+
+- `TerrainBlock` (`ripen:terrain/<material>`, 50 materials): corners NW/NE/SW/SE as 4 integer properties 0..4
+  (quarter blocks), 625 states per material, surface = bilinear patch (shared corners, straight edges: seamless).
+  No block entity. Loot / name / tags of the material. Collision = 4x4 columns, cached per state.
+- Storage setting (`storage`, per world): `shapes` (default) or `precise` (0.3 recipe blocks). Materials without a
+  catalogue block use recipes (needs Chysalis), else stay full. The chiseled algorithm no longer needs Chysalis.
+- Writer (`gen/TerrainWriter`): own corners = controls 5, 6, 9, 10 rounded to quarters; all full -> material,
+  all empty -> air. Planner min/max now from corner bounds (no 256-point sampling per column).
+- Rendering (`client/TerrainMesher`, `Faces`): top part cached as a Fabric mesh per state; sides per block only
+  above the neighbour's edge; bottom unless culled. Styles fast / smooth (2x2) / smooth_fine (4x4) / terraced /
+  chunky (bits = recipe blocks only). Tint via tint index (block colours copied from the material).
+- Chysalis 0.6.0 `registerBlockBits`: tools read catalogue blocks as material bits (mask from `TerrainBits`), the
+  first edit makes a normal chiseled block. Older Chysalis: first click loosens it (`Promote`).
+- Natural drops: catalogue blocks drop via the material's loot table; with the setting off they drop bits.
+- Restore: at least half full -> material, else air (original slab heights are not kept).
+- Verified on CI: compiles, 7 server game tests (3 Carved, 3 catalogue, plants), client screenshot of catalogue
+  slopes (smooth, tinted, seamless). Not verified: Distant Horizons / C2ME, in-game FPS.
+- Catalogue limits: quarter-block corners (gentle 1:8 slopes show small kinks), no bulges inside a block.
 
 ## 0.3.0 (look and performance; needs Chysalis 0.5.1 for the fast path)
 User feedback on 0.2 (screenshots): slabs from other world-gen mods not integrated, too many plain blocks
