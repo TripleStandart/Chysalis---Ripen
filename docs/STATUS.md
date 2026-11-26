@@ -1,8 +1,16 @@
-# Chysalis - Ripen: status (v0.4.0, 2026-11-26)
+# Chysalis - Ripen: status (v0.4.1, 2026-11-26)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.4.1 (natural grass sides)
+- Client setting `grass_sides` (natural / vanilla). Vanilla grass blocks (not snowy, `GrassModel` wraps the model and
+  drops the vanilla side quads) and Ripen's grass terrain draw each exposed side at a level 0..4: dirt, three overlays
+  of evenly scattered tufts (`textures/block/grass_side_1..3.png`, original art from `tools/gen_grass_textures.py`,
+  tinted through the vanilla overlay quad), full grass top texture. Level = min(4 - wall blocks above, 3 + wall blocks
+  below), at most 1 under an overhang, averaged with the same wall's left/right neighbours (`GrassSides`). Reads up to 4
+  blocks up/down. Verified by a client screenshot (terraces + 7-high wall).
 
 ## 0.4.0 (shape catalogue; Chysalis 0.6.0 optional)
 User feedback on 0.3: still very laggy, Smooth still seemed to show small bits, stuck with Distant Horizons.
