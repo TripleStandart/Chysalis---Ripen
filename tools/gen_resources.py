@@ -96,7 +96,8 @@ def main():
     write('data/ripen/tags/block/stands_on_ground.json', {'replace': False, 'values': [
         opt('#minecraft:logs'), opt('minecraft:brown_mushroom_block'), opt('minecraft:red_mushroom_block'),
         opt('minecraft:mushroom_stem'), opt('minecraft:pumpkin'), opt('minecraft:carved_pumpkin'), opt('minecraft:melon'),
-        opt('minecraft:hay_block'), opt('minecraft:bee_nest'), opt('#c:mushroom_blocks')]})
+        opt('minecraft:hay_block'), opt('minecraft:bee_nest'), opt('#c:mushroom_blocks'), opt('minecraft:cactus'),
+        opt('minecraft:cactus_flower'), opt('minecraft:dried_kelp_block')]})
     write('data/ripen/tags/block/never.json', {'replace': False, 'values': [
         opt('#minecraft:logs'), opt('#minecraft:leaves'), opt('minecraft:pumpkin'), opt('minecraft:melon'),
         opt('minecraft:hay_block'), opt('minecraft:mushroom_stem'), opt('minecraft:brown_mushroom_block'),

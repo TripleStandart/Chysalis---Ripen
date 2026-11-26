@@ -40,6 +40,18 @@
     {
       "id": "#c:mushroom_blocks",
       "required": false
+    },
+    {
+      "id": "minecraft:cactus",
+      "required": false
+    },
+    {
+      "id": "minecraft:cactus_flower",
+      "required": false
+    },
+    {
+      "id": "minecraft:dried_kelp_block",
+      "required": false
     }
   ]
 }
