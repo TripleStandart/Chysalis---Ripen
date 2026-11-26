@@ -62,6 +62,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
+        continue-on-error: true # the artifact quota can run out; the release below must not depend on it
         uses: actions/upload-artifact@v4
         with:
           name: client-screenshots
@@ -69,6 +70,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload mod jar
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ripen-jar

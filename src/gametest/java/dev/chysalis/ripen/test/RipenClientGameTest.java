@@ -68,6 +68,40 @@ public class RipenClientGameTest implements FabricClientGameTest {
             s.runCommand("tp @p 8.5 205 " + (z0 - 7) + " 0 15");
             context.waitTicks(160);
             context.takeScreenshot("ripen_grass_sides");
+
+            // a pond (0.5.0): a sand bed with a mound and seagrass under two blocks of water, shaped and water-logged
+            s.runCommand("effect give @p minecraft:night_vision 999 0 true");
+            int px = 48;
+            s.runCommand("tp @p " + (px + 8) + " 210 8");
+            context.waitTicks(60);
+            s.runCommand("fill " + px + " 196 0 " + (px + 16) + " 215 16 minecraft:air");
+            s.runCommand("fill " + px + " 197 0 " + (px + 16) + " 199 16 minecraft:sand");
+            s.runCommand("fill " + px + " 200 0 " + (px + 16) + " 201 16 minecraft:glass");
+            s.runCommand("fill " + (px + 1) + " 200 1 " + (px + 15) + " 201 15 minecraft:water");
+            s.runCommand("fill " + (px + 5) + " 200 5 " + (px + 10) + " 200 10 minecraft:sand");
+            s.runCommand("fill " + (px + 7) + " 201 7 " + (px + 8) + " 201 8 minecraft:sand");
+            s.runCommand("setblock " + (px + 4) + " 200 7 minecraft:seagrass");
+            s.runCommand("setblock " + (px + 11) + " 200 9 minecraft:seagrass");
+            s.runCommand("ripen area 1");
+            s.runCommand("fill " + (px - 3) + " 203 -3 " + (px - 1) + " 203 -1 minecraft:glass");
+            s.runCommand("tp @p " + (px - 1.5) + " 204 " + (-1.5) + " -45 35");
+            context.waitTicks(100);
+            context.takeScreenshot("ripen_pond");
+
+            // a cave (0.5.0): a room inside solid stone with a stepped floor, rounded floor edges and rough roof
+            int cx = 96;
+            s.runCommand("tp @p " + (cx + 8) + " 215 8");
+            context.waitTicks(60);
+            s.runCommand("fill " + cx + " 190 0 " + (cx + 16) + " 212 16 minecraft:stone");
+            s.runCommand("fill " + cx + " 213 0 " + (cx + 16) + " 220 16 minecraft:air");
+            s.runCommand("fill " + (cx + 2) + " 196 2 " + (cx + 14) + " 202 14 minecraft:air");
+            s.runCommand("fill " + (cx + 2) + " 196 2 " + (cx + 7) + " 196 14 minecraft:stone");
+            s.runCommand("fill " + (cx + 2) + " 197 2 " + (cx + 4) + " 197 14 minecraft:andesite");
+            s.runCommand("fill " + (cx + 9) + " 202 2 " + (cx + 14) + " 202 7 minecraft:stone");
+            s.runCommand("ripen area 1");
+            s.runCommand("tp @p " + (cx + 13.5) + " 197 " + 13.5 + " 135 5");
+            context.waitTicks(100);
+            context.takeScreenshot("ripen_cave");
         }
     }
 }
