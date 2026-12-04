@@ -38,10 +38,17 @@ public final class RipenModel extends WrapperBlockStateModel {
                         BlockState st = context.state();
                         if (st.getBlock() instanceof RipenedBlock || st.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock)
                             return new RipenModel(model);
+                        if (st.getBlock() instanceof dev.chysalis.ripen.block.TrunkBlock) return new RipenModel(model);
+                        BlockStateModel m = model;
                         if (st.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
                                 && !st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY))
-                            return new GrassModel(model);
-                        return model;
+                            m = new GrassModel(m);
+                        // ground materials: rough borders to other materials (decided per block when meshing)
+                        if (dev.chysalis.ripen.block.RipenBlocks.terrain(st.getBlock()) != null && st == st.getBlock().defaultBlockState()
+                                || st.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) && m != model)
+                            m = new EdgeBlend.Model(m);
+                        if (PlantModel.wanted(st)) m = new PlantModel(m);
+                        return m;
                     });
         });
     }
@@ -51,6 +58,7 @@ public final class RipenModel extends WrapperBlockStateModel {
                           RandomSource random, Predicate<Direction> cullTest) {
         try {
             if (state.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock) TerrainMesher.emit(emitter, view, pos, state, cullTest);
+            else if (state.getBlock() instanceof dev.chysalis.ripen.block.TrunkBlock) TrunkMesher.emit(emitter, view, pos, state, cullTest);
             else RipenMesher.emit(emitter, view, pos, state, cullTest);
         } catch (Throwable t) {
             if (!warned) {

@@ -67,6 +67,17 @@ public final class SurfacePlanner {
      *                 Must be a pure function of the blocks (both chunks of a border compute the same).
      */
     public static Column[] plan(int[] tops, boolean[] eligible, boolean[] rocky, boolean[] obstacle, int x0, int z0, long seed, Options o) {
+        return plan(tops, eligible, rocky, obstacle, null, x0, z0, seed, o);
+    }
+
+    /**
+     * @param wet W x W (or null): fluid surface top (bits) of columns under water / lava, UNKNOWN for dry ones. At a
+     *            corner where dry land meets water, the water columns count at their surface for the wall test (a
+     *            low bank is no cliff just because the bed is deep) and one block below the surface for the height
+     *            (the bank slopes into the water instead of standing as a wall).
+     */
+    public static Column[] plan(int[] tops, boolean[] eligible, boolean[] rocky, boolean[] obstacle, int[] wet, int x0, int z0,
+                                long seed, Options o) {
         if (tops.length != W * W) throw new IllegalArgumentException("window must be " + W + "x" + W);
         int cw = W + 1;
         int[] corner = new int[cw * cw];
@@ -78,6 +89,24 @@ public final class SurfacePlanner {
                 if (a == UNKNOWN || b == UNKNOWN || c == UNKNOWN || d == UNKNOWN) {
                     sharp[i] = true;
                     continue;
+                }
+                if (wet != null) {
+                    int[] idx = {(cz - 1) * W + cx - 1, (cz - 1) * W + cx, cz * W + cx - 1, cz * W + cx};
+                    int nWet = 0;
+                    for (int k : idx) if (wet[k] != UNKNOWN) nWet++;
+                    if (nWet > 0 && nWet < 4) {
+                        int[] v = {a, b, c, d}, test = {a, b, c, d};
+                        for (int k = 0; k < 4; k++)
+                            if (wet[idx[k]] != UNKNOWN) {
+                                test[k] = wet[idx[k]];
+                                v[k] = Math.max(v[k], wet[idx[k]] - 16);
+                            }
+                        int tmin = Math.min(Math.min(test[0], test[1]), Math.min(test[2], test[3]));
+                        int tmax = Math.max(Math.max(test[0], test[1]), Math.max(test[2], test[3]));
+                        if (tmax - tmin >= o.cliff()) sharp[i] = true;
+                        else corner[i] = Math.round((v[0] + v[1] + v[2] + v[3]) / 4f);
+                        continue;
+                    }
                 }
                 int min = Math.min(Math.min(a, b), Math.min(c, d)), max = Math.max(Math.max(a, b), Math.max(c, d));
                 int pin = Integer.MIN_VALUE; // highest top of an obstacle at this corner

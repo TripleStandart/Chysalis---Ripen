@@ -4,7 +4,8 @@
   "package": "dev.chysalis.ripen.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "ChunkStatusTasksMixin"
+    "ChunkStatusTasksMixin",
+    "TreeGrowerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

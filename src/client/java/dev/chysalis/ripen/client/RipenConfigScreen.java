@@ -41,8 +41,10 @@ public class RipenConfigScreen extends Screen {
         addRenderableWidget(worlds);
         List<Button> buttons = page == 0 ? SettingsButtons.gameplay(cfg, cfg::save) : SettingsButtons.worldGen(cfg, cfg::save);
         int i = 0;
+        boolean two = buttons.size() > 5; // two columns when there are many
         for (Button b : buttons) {
-            b.setPosition(x - SettingsButtons.W / 2, y + i * 24);
+            if (two) b.setPosition(x + (i % 2 == 0 ? -SettingsButtons.W - 4 : 4), y + (i / 2) * 24);
+            else b.setPosition(x - SettingsButtons.W / 2, y + i * 24);
             addRenderableWidget(b);
             i++;
         }

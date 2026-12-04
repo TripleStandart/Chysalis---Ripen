@@ -12,6 +12,10 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources')
 CEILING = ['stone', 'deepslate', 'andesite', 'diorite', 'granite', 'tuff', 'calcite', 'dripstone_block', 'sandstone',
            'red_sandstone', 'netherrack', 'blackstone', 'basalt', 'end_stone', 'dirt', 'packed_ice']
 
+# logs with a round trunk block; keep in step with RipenBlocks.TRUNK_LOGS
+TRUNK_LOGS = ['oak_log', 'spruce_log', 'birch_log', 'jungle_log', 'acacia_log', 'dark_oak_log', 'mangrove_log',
+              'cherry_log', 'pale_oak_log']
+
 TERRACOTTA = ['terracotta'] + [c + '_terracotta' for c in (
     'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black').split()]
 
@@ -67,6 +71,19 @@ def main():
         write(f'data/minecraft/tags/block/{t}.json', {'replace': False, 'values': [opt(i) for i in ids]})
     write('data/ripen/tags/block/ripened.json', {'replace': False, 'values': [opt('ripen:' + m) for m in MATERIALS]})
     write('data/ripen/tags/block/terrain.json', {'replace': False, 'values': [opt('ripen:terrain/' + m) for m in MATERIALS]})
+    # round trunks (Ripen 0.5.1): drawn by Ripen, tagged like their log (leaves, cocoa, axes, fuel)
+    trunk_tags = {}
+    for log in TRUNK_LOGS:
+        write(f'assets/ripen/blockstates/trunk/{log}.json', {'variants': {'': {'model': f'minecraft:block/{log}'}}})
+        wood = log[:-4]
+        for t in ['logs', 'logs_that_burn', 'mineable/axe', f'{wood}_logs', 'overworld_natural_logs']:
+            trunk_tags.setdefault(t, []).append('ripen:trunk/' + log)
+    for t, ids in sorted(trunk_tags.items()):
+        path = f'data/minecraft/tags/block/{t}.json'
+        full = os.path.join(ROOT, path)
+        old = json.load(open(full))['values'] if os.path.exists(full) else []
+        write(path, {'replace': False, 'values': old + [opt(i) for i in ids if opt(i) not in old]})
+    write('data/ripen/tags/block/trunk.json', {'replace': False, 'values': [opt('ripen:trunk/' + l) for l in TRUNK_LOGS]})
     write('data/ripen/tags/block/ceiling.json', {'replace': False, 'values': [opt('ripen:ceiling/' + m) for m in CEILING]})
 
     # Steering tags (data packs and other mods can add to them)
@@ -139,6 +156,18 @@ def main():
         'ripen.value.soft': 'Soft', 'ripen.value.normal': 'Normal', 'ripen.value.sharp': 'Sharp',
         'ripen.value.auto': 'Auto', 'ripen.value.remove': 'Remove small plants', 'ripen.value.keep_full': 'Keep blocks full',
         'ripen.value.overworld': 'Overworld', 'ripen.value.all': 'All', 'ripen.value.none': 'None',
+        'ripen.setting.plant_offsets': 'Plants on slopes: %s',
+        'ripen.setting.plant_offsets.tip': 'On: plants, dripstone, corals and other small things on shaped ground are drawn sitting on the slope instead of floating at the top of the block (only the drawing moves). Things Propagate moves are left to Propagate.',
+        'ripen.setting.edge_blend': 'Material borders: %s',
+        'ripen.setting.edge_blend.tip': 'Rough: where two ground materials meet (stone and sand, grass and gravel), the border is drawn as a ragged line of quarter-block cells of both. Off: straight block edges. Only the look changes; every block still drops as one material.',
+        'ripen.value.rough': 'Rough',
+        'ripen.setting.trees': 'Trees: %s',
+        'ripen.setting.trees.tip': 'Round trunks: single trunks of natural trees become round and taper towards the crown (also for trees grown from saplings). Mining gives normal logs. Vanilla: trees stay as they generate.',
+        'ripen.value.round_trunks': 'Round trunks', 'ripen.value.vanilla': 'Vanilla',
+        'ripen.setting.underwater': 'Under water: %s',
+        'ripen.setting.underwater.tip': 'On: sea, lake and river beds and their shores are shaped too; shaped blocks below the water line hold water (lava lakes likewise).',
+        'ripen.setting.caves': 'Caves: %s',
+        'ripen.setting.caves.tip': 'On: cave floors are rounded off, cave roofs get rough rounded shapes. Ores stay full blocks.',
         'ripen.setting.render_style': 'Terrain look: %s',
         'ripen.setting.render_style.tip': 'How generated terrain is drawn (your client only; your own chiseled blocks always keep every bit). Smooth: curved surface. Smooth (fine): rounder, more polygons. Fast: corners joined by 1-2 triangles, fewest polygons. Terraced: quarter-block steps. Chunky: half-block steps (potato PCs). Bits: every bit, like your own chiseled blocks (most polygons).',
         'ripen.value.smooth': 'Smooth', 'ripen.value.smooth_fine': 'Smooth (fine)', 'ripen.value.terraced': 'Terraced',
@@ -169,6 +198,18 @@ def main():
         'ripen.value.soft': 'Weich', 'ripen.value.normal': 'Normal', 'ripen.value.sharp': 'Scharf',
         'ripen.value.auto': 'Automatisch', 'ripen.value.remove': 'Kleine Pflanzen entfernen', 'ripen.value.keep_full': 'Bl\u00f6cke voll lassen',
         'ripen.value.overworld': 'Oberwelt', 'ripen.value.all': 'Alle', 'ripen.value.none': 'Keine',
+        'ripen.setting.plant_offsets': 'Pflanzen am Hang: %s',
+        'ripen.setting.plant_offsets.tip': 'An: Pflanzen, Tropfstein, Korallen und andere kleine Dinge auf geformtem Boden sitzen sichtbar auf dem Hang statt oben am Block zu schweben (nur die Darstellung). Was Propagate verschiebt, bleibt Propagate \u00fcberlassen.',
+        'ripen.setting.edge_blend': 'Materialgrenzen: %s',
+        'ripen.setting.edge_blend.tip': 'Rau: Wo zwei Bodenmaterialien aufeinandertreffen (Stein und Sand, Gras und Kies), wird die Grenze als unregelm\u00e4\u00dfige Linie aus Viertelblock-Zellen beider gezeichnet. Aus: gerade Blockkanten. Nur die Optik \u00e4ndert sich; jeder Block bleibt ein Material.',
+        'ripen.value.rough': 'Rau',
+        'ripen.setting.trees': 'B\u00e4ume: %s',
+        'ripen.setting.trees.tip': 'Runde St\u00e4mme: einzelne St\u00e4mme nat\u00fcrlicher B\u00e4ume werden rund und nach oben d\u00fcnner (auch bei B\u00e4umen aus Setzlingen). Abbauen gibt normale St\u00e4mme. Vanilla: B\u00e4ume bleiben, wie sie generiert werden.',
+        'ripen.value.round_trunks': 'Runde St\u00e4mme', 'ripen.value.vanilla': 'Vanilla',
+        'ripen.setting.underwater': 'Unter Wasser: %s',
+        'ripen.setting.underwater.tip': 'An: Meeres-, See- und Flussgr\u00fcnde und ihre Ufer werden ebenfalls geformt; geformte Bl\u00f6cke unter der Wasserlinie halten Wasser (Lavaseen ebenso).',
+        'ripen.setting.caves': 'H\u00f6hlen: %s',
+        'ripen.setting.caves.tip': 'An: H\u00f6hlenb\u00f6den werden abgerundet, H\u00f6hlendecken bekommen raue, runde Formen. Erze bleiben volle Bl\u00f6cke.',
         'ripen.setting.render_style': 'Gel\u00e4nde-Look: %s',
         'ripen.value.smooth': 'Glatt', 'ripen.value.smooth_fine': 'Glatt (fein)', 'ripen.value.terraced': 'Terrassen',
         'ripen.value.bits': 'Bits', 'ripen.value.fast': 'Schnell', 'ripen.value.chunky': 'Grob',

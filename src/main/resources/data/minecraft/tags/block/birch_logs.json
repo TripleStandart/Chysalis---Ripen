@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:trunk/birch_log",
+      "required": false
+    }
+  ]
+}

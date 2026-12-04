@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:trunk/pale_oak_log",
+      "required": false
+    }
+  ]
+}

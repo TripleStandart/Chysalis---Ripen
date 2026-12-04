@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:trunk/acacia_log",
+      "required": false
+    }
+  ]
+}

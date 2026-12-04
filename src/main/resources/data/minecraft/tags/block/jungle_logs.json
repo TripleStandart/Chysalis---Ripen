@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:trunk/jungle_log",
+      "required": false
+    }
+  ]
+}

@@ -45,6 +45,10 @@ public final class RipenBlocks {
     private static final Map<Block, RipenedBlock> BY_MATERIAL = new ConcurrentHashMap<>();
     private static final Map<Block, TerrainBlock> TERRAIN = new ConcurrentHashMap<>();
     private static final Map<Block, CeilingBlock> CEILING = new ConcurrentHashMap<>();
+    private static final Map<Block, TrunkBlock> TRUNK = new ConcurrentHashMap<>();
+    /** Vanilla logs with a round trunk block (single trunks of natural trees). Keep in step with tools/gen_resources.py. */
+    public static final List<String> TRUNK_LOGS = List.of("oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log",
+            "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log");
     /** Materials that get a ceiling (cave roof) block: rock that forms cave roofs. */
     public static final Set<String> CEILING_MATERIALS = Set.of("minecraft:stone", "minecraft:deepslate", "minecraft:andesite",
             "minecraft:diorite", "minecraft:granite", "minecraft:tuff", "minecraft:calcite", "minecraft:dripstone_block",
@@ -65,6 +69,15 @@ public final class RipenBlocks {
             Identifier id = Identifier.withDefaultNamespace(path);
             if (disabled.contains(id.toString())) continue;
             BuiltInRegistries.BLOCK.getOptional(id).ifPresent(b -> register(id, b));
+        }
+        for (String path : TRUNK_LOGS) {
+            Identifier id = Identifier.withDefaultNamespace(path);
+            BuiltInRegistries.BLOCK.getOptional(id).ifPresent(log -> {
+                ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Ripen.id("trunk/" + path));
+                BlockBehaviour.Properties props = BlockBehaviour.Properties.ofFullCopy(log).setId(key)
+                        .overrideLootTable(log.getLootTable()).overrideDescription(log.getDescriptionId()).noOcclusion();
+                TRUNK.put(log, Registry.register(BuiltInRegistries.BLOCK, key, new TrunkBlock(log, props)));
+            });
         }
         for (String s : cfg.extra_materials) {
             Identifier id = Identifier.tryParse(s);
@@ -112,6 +125,15 @@ public final class RipenBlocks {
                 .overrideLootTable(material.getLootTable())
                 .overrideDescription(material.getDescriptionId())
                 .lightLevel(s -> s.hasProperty(TerrainBlock.FLUID) && s.getValue(TerrainBlock.FLUID) == TerrainFluid.LAVA ? 15 : light);
+    }
+
+    /** The round trunk block of a log, or null. */
+    public static TrunkBlock trunk(Block log) {
+        return TRUNK.get(log);
+    }
+
+    public static Collection<TrunkBlock> allTrunks() {
+        return Collections.unmodifiableCollection(TRUNK.values());
     }
 
     /** The ceiling (hanging) terrain block of a material, or null. */

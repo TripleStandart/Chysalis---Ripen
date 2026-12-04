@@ -61,6 +61,18 @@ final class SettingsButtons {
                 () -> cfg.cliff_height <= 3 ? 3 : cfg.cliff_height >= 6 ? 6 : 4, v -> cfg.cliff_height = v, changed));
         out.add(cycle("plants", List.of(new Choice<>("auto", "auto"), new Choice<>("remove", "remove"), new Choice<>("keep_full", "keep_full")),
                 () -> cfg.plants, v -> cfg.plants = v, changed));
+        out.add(cycle("underwater", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
+                () -> cfg.underwater, v -> {
+                    cfg.underwater = v;
+                    cfg.lava = v;
+                }, changed));
+        out.add(cycle("caves", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
+                () -> cfg.caves, v -> {
+                    cfg.caves = v;
+                    cfg.cave_roofs = v;
+                }, changed));
+        out.add(cycle("trees", List.of(new Choice<>("round_trunks", "round_trunks"), new Choice<>("vanilla", "vanilla")),
+                () -> cfg.trees, v -> cfg.trees = v, changed));
         out.add(cycle("structures", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
                 () -> cfg.protect_structures, v -> cfg.protect_structures = v, changed));
         out.add(cycle("dimensions", List.of(new Choice<>(true, "overworld"), new Choice<>(false, "all")),
@@ -82,6 +94,16 @@ final class SettingsButtons {
                             var mc = net.minecraft.client.Minecraft.getInstance();
                             if (mc.levelExtractor != null && mc.level != null) mc.levelExtractor.allChanged();
                         }, changed),
+                cycle("plant_offsets", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
+                        () -> cfg.plant_offsets, v -> {
+                            cfg.plant_offsets = v;
+                            redraw();
+                        }, changed),
+                cycle("edge_blend", List.of(new Choice<>("rough", "rough"), new Choice<>("off", "off")),
+                        () -> cfg.edge_blend, v -> {
+                            cfg.edge_blend = v;
+                            redraw();
+                        }, changed),
                 cycle("natural_drops", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
                         () -> cfg.natural_blocks_drop_full, v -> cfg.natural_blocks_drop_full = v, changed),
                 cycle("render_style", List.of(new Choice<>("smooth", "smooth"), new Choice<>("smooth_fine", "smooth_fine"),
@@ -93,6 +115,12 @@ final class SettingsButtons {
                             var mc = net.minecraft.client.Minecraft.getInstance();
                             if (mc.levelExtractor != null && mc.level != null) mc.levelExtractor.allChanged(); // redraw terrain
                         }, changed));
+    }
+
+    private static void redraw() {
+        TerrainMesher.clear();
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.levelExtractor != null && mc.level != null) mc.levelExtractor.allChanged();
     }
 
     private static float nearest(float v, float... options) {

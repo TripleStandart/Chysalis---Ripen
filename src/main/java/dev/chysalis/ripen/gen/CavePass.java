@@ -41,7 +41,7 @@ final class CavePass {
                 continue;
             }
             int ground = c != null && c.material != null ? c.y : top - 1;
-            limit[j] = Math.min(Math.min(ground, top - 1), surfaceLow[j]) - 3;
+            limit[j] = Math.min(Math.min(ground, top - 1), surfaceLow[j]) - 1; // cave writes stay below the surface pass
             maxLimit = Math.max(maxLimit, limit[j]);
         }
         if (maxLimit == Integer.MIN_VALUE) return;
@@ -96,17 +96,41 @@ final class CavePass {
 
     // ---- floors ---------------------------------------------------------------------------------------
 
+    /**
+     * The fluid of a pool beside a floor block at y (source blocks at the same level), NONE if there is none, null if
+     * the floor shouldn't be touched (fluid above the floor's level, flowing fluid, water and lava both).
+     */
+    private static dev.chysalis.ripen.block.TerrainFluid poolFluid(ColumnSource src, int x, int y, int z) {
+        var found = dev.chysalis.ripen.block.TerrainFluid.NONE;
+        for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++) {
+                if (!src.get(x + dx, y + 1, z + dz).getFluidState().isEmpty()) return null;
+                var fs = src.get(x + dx, y, z + dz).getFluidState();
+                if (fs.isEmpty()) continue;
+                var f = dev.chysalis.ripen.block.TerrainFluid.of(fs.getType());
+                if (!fs.isSource() || f == dev.chysalis.ripen.block.TerrainFluid.NONE || found != dev.chysalis.ripen.block.TerrainFluid.NONE && found != f)
+                    return null;
+                found = f;
+            }
+        return found;
+    }
+
     /** Floor height of a column next to a floor block at y, relative to that block's top, in bits (-16..16). */
     private static int floorHeight(ColumnSource src, int x, int y, int z) {
         if (solid(src.get(x, y + 1, z))) return 16; // a step up or a wall: the floor curves up into it
-        if (solid(src.get(x, y, z))) return 0;
+        BlockState here = src.get(x, y, z);
+        if (!here.getFluidState().isEmpty() && here.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) return -16; // a pool
+        if (solid(here)) return 0;
         return -16; // a step down or a drop
     }
 
     private static void floor(ColumnSource src, int x, int y, int z, BlockState s, List<BoundingBox> guards, boolean checkWet,
                               List<ChiselPass.Write> writes) {
         TerrainBlock t = RipenBlocks.terrain(s.getBlock());
-        if (t == null || guarded(guards, x, y, z) || checkWet && wet(src, x, y, z)) return;
+        if (t == null || guarded(guards, x, y, z)) return;
+        // a pool next to the floor: the floor rounds down into it and the cut part holds its fluid
+        dev.chysalis.ripen.block.TerrainFluid fl = checkWet ? poolFluid(src, x, y, z) : dev.chysalis.ripen.block.TerrainFluid.NONE;
+        if (fl == null) return; // mixed or flowing fluids around: leave it
         int[] h = new int[9];
         for (int dz = -1; dz <= 1; dz++)
             for (int dx = -1; dx <= 1; dx++)
@@ -123,11 +147,11 @@ final class CavePass {
         }
         BlockPos pos = new BlockPos(x, y, z);
         if (anyCut) {
-            if (cut[0] + cut[1] + cut[2] + cut[3] == 0) writes.add(new ChiselPass.Write(pos, null, 0, null, 0));
-            else writes.add(new ChiselPass.Write(pos, t.withCorners(cut[0], cut[1], cut[2], cut[3]), 0, null, 0));
+            if (cut[0] + cut[1] + cut[2] + cut[3] == 0) writes.add(new ChiselPass.Write(pos, null, 0, null, 0, fl));
+            else writes.add(new ChiselPass.Write(pos, TerrainBlock.withFluid(t.withCorners(cut[0], cut[1], cut[2], cut[3]), fl), 0, null, 0));
         }
         // the cell above: grows where neighbours are higher (only with headroom left: two free blocks above it)
-        if (anyGrow && !anyCut && src.get(x, y + 2, z).isAir() && src.get(x, y + 3, z).isAir() && !guarded(guards, x, y + 1, z))
+        if (anyGrow && !anyCut && fl == dev.chysalis.ripen.block.TerrainFluid.NONE && src.get(x, y + 2, z).isAir() && src.get(x, y + 3, z).isAir() && !guarded(guards, x, y + 1, z))
             writes.add(new ChiselPass.Write(pos.above(), t.withCorners(grow[0], grow[1], grow[2], grow[3]), 0, null, 0));
     }
 
@@ -143,6 +167,8 @@ final class CavePass {
     private static void roof(ColumnSource src, int x, int y, int z, BlockState s, List<BoundingBox> guards, int rough, long seed,
                              boolean checkWet, List<ChiselPass.Write> writes) {
         CeilingBlock t = RipenBlocks.ceiling(s.getBlock());
+        BlockState above = src.get(x, y + 1, z); // a roof one block thick (its top is the surface) stays: its top is flat
+        if (!above.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return;
         if (t == null || guarded(guards, x, y - 1, z) || checkWet && wet(src, x, y - 1, z)) return;
         int[] h = new int[9];
         for (int dz = -1; dz <= 1; dz++)

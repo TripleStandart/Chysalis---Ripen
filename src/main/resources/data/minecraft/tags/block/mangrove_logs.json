@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:trunk/mangrove_log",
+      "required": false
+    }
+  ]
+}

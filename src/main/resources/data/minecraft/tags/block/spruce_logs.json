@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:trunk/spruce_log",
+      "required": false
+    }
+  ]
+}

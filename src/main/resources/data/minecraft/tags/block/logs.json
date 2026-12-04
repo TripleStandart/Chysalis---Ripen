@@ -1,0 +1,41 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:trunk/oak_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/spruce_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/birch_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/jungle_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/acacia_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/dark_oak_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/mangrove_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/cherry_log",
+      "required": false
+    },
+    {
+      "id": "ripen:trunk/pale_oak_log",
+      "required": false
+    }
+  ]
+}

@@ -101,6 +101,7 @@ public final class ChiselPass {
         boolean[] eligible = new boolean[w * w], rocky = new boolean[w * w], obstacle = new boolean[w * w];
         // water / lava over each column: surface y and kind (shores take the level of the water next to them)
         int[] wetTop = new int[w * w];
+        int[] wetSurface = new int[w * w]; // fluid surface top in bits for the planner (UNKNOWN: dry)
         TerrainFluid[] wetFluid = new TerrainFluid[w * w];
         Scanner.Column[] own = new Scanner.Column[256];
         Scanner.Column col = new Scanner.Column();
@@ -115,6 +116,7 @@ public final class ChiselPass {
                 rocky[i] = c.rocky;
                 wetFluid[i] = c.fluid != TerrainFluid.NONE && c.fluidSource ? c.fluid : TerrainFluid.NONE;
                 wetTop[i] = c.fluidTop;
+                wetSurface[i] = c.fluid != TerrainFluid.NONE && c.material != null ? (c.fluidTop + 1) * 16 : SurfacePlanner.UNKNOWN;
                 // kept as it is, decided by blocks alone (not by structure guards, which only this chunk knows):
                 // the neighbours of both chunks pin their corners to it the same way
                 // (only columns on real ground: a log, mushroom or kept plant on top; not water or ravines)
@@ -146,7 +148,7 @@ public final class ChiselPass {
 
         SurfacePlanner.Options o = new SurfacePlanner.Options(cfg.blocky_patches, cfg.rock_sharpness,
                 cfg.cliff_height * 16, cfg.max_depth * 16);
-        SurfacePlanner.Column[] plan = SurfacePlanner.plan(tops, eligible, rocky, obstacle, x0, z0, seed, o);
+        SurfacePlanner.Column[] plan = SurfacePlanner.plan(tops, eligible, rocky, obstacle, wetSurface, x0, z0, seed, o);
         List<Write> writes = new ArrayList<>();
         List<BlockPos> clearAbove = new ArrayList<>();
         List<Write> plants = new ArrayList<>();
@@ -251,6 +253,7 @@ public final class ChiselPass {
             if (changed && sc.clearAbove) clearAbove.add(new BlockPos(x, ground + 1, z));
         }
         writes.addAll(plants); // moved plants last, on top of the grown blocks
+        if (TreePass.enabled(cfg)) TreePass.plan(src, cp, guards, writes);
         if (cfg.caves && TerrainWriter.shapes(cfg)) CavePass.plan(src, cp, own, surfaceLow, guards, cfg, seed, writes);
         return new Result(writes, clearAbove, ownTops);
     }
