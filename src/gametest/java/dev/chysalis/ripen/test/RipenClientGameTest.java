@@ -119,6 +119,7 @@ public class RipenClientGameTest implements FabricClientGameTest {
             s.runCommand("place feature minecraft:oak " + (tx + 5) + " 201 5");
             s.runCommand("place feature minecraft:birch " + (tx + 11) + " 201 6");
             s.runCommand("execute at @p run ripen area 1");
+            s.runCommand("fill " + (tx + 7) + " 201 -8 " + (tx + 9) + " 201 -6 minecraft:glass"); // stand here (no flying)
             s.runCommand("tp @p " + (tx + 8.5) + " 202 " + (-6.5) + " 0 5");
             context.waitTicks(100);
             context.takeScreenshot("ripen_trees");

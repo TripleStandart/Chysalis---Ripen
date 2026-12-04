@@ -41,14 +41,17 @@ final class EdgeBlend {
 
     /**
      * Materials of the 4 neighbours (N, S, W, E) where they differ from own, else null; null overall if none differ.
-     * A neighbour that is air counts by the block below it (the slope goes on lower down).
+     * A neighbour that is air counts by the shaped terrain block below it (the slope goes on lower down).
      */
     static Block[] differing(BlockAndTintGetter view, BlockPos pos, Block own) {
         Block[] out = null;
         for (int k = 0; k < 4; k++) {
             BlockPos np = pos.relative(DIRS[k]);
             BlockState n = view.getBlockState(np);
-            if (n.isAir()) n = view.getBlockState(np.below());
+            if (n.isAir()) { // a slope going on lower down: only shaped terrain reaches up to this edge
+                BlockState b = view.getBlockState(np.below());
+                if (b.getBlock() instanceof TerrainBlock) n = b;
+            }
             Block m = material(n);
             if (m == null || m == own) continue;
             if (out == null) out = new Block[4];
