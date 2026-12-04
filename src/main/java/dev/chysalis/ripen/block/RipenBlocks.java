@@ -75,7 +75,9 @@ public final class RipenBlocks {
             BuiltInRegistries.BLOCK.getOptional(id).ifPresent(log -> {
                 ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Ripen.id("trunk/" + path));
                 BlockBehaviour.Properties props = BlockBehaviour.Properties.ofFullCopy(log).setId(key)
-                        .overrideLootTable(log.getLootTable()).overrideDescription(log.getDescriptionId()).noOcclusion();
+                        .overrideLootTable(log.getLootTable()).overrideDescription(log.getDescriptionId()).noOcclusion()
+                        // the log's map colour depends on its axis, which trunks don't have
+                        .mapColor(log.defaultBlockState().getMapColor(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO));
                 TRUNK.put(log, Registry.register(BuiltInRegistries.BLOCK, key, new TrunkBlock(log, props)));
             });
         }

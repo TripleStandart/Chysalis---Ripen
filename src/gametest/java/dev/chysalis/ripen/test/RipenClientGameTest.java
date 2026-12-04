@@ -105,6 +105,26 @@ public class RipenClientGameTest implements FabricClientGameTest {
             s.runCommand("tp @p " + (cx + 13.5) + " 197 " + 13.5 + " 135 5");
             context.waitTicks(100);
             context.takeScreenshot("ripen_cave");
+
+            // trees (0.5.1): round tapering trunks on a grass platform, a sand / stone border with rough edges
+            int tx = 160;
+            s.runCommand("tp @p " + (tx + 8) + " 215 8");
+            context.waitTicks(60);
+            s.runCommand("fill " + tx + " 196 0 " + (tx + 16) + " 225 16 minecraft:air");
+            s.runCommand("fill " + tx + " 197 0 " + (tx + 16) + " 199 16 minecraft:dirt");
+            s.runCommand("fill " + tx + " 200 0 " + (tx + 16) + " 200 16 minecraft:grass_block");
+            s.runCommand("fill " + tx + " 200 12 " + (tx + 16) + " 200 16 minecraft:sand");
+            s.runCommand("fill " + (tx + 8) + " 200 12 " + (tx + 16) + " 200 16 minecraft:stone");
+            s.runCommand("fill " + (tx + 10) + " 201 13 " + (tx + 14) + " 201 16 minecraft:stone");
+            s.runCommand("place feature minecraft:oak " + (tx + 5) + " 201 5");
+            s.runCommand("place feature minecraft:birch " + (tx + 11) + " 201 6");
+            s.runCommand("execute at @p run ripen area 1");
+            s.runCommand("tp @p " + (tx + 8.5) + " 202 " + (-6.5) + " 0 5");
+            context.waitTicks(100);
+            context.takeScreenshot("ripen_trees");
+            s.runCommand("tp @p " + (tx + 8.5) + " 206 " + 9.5 + " 0 50");
+            context.waitTicks(60);
+            context.takeScreenshot("ripen_rough_edges");
         }
     }
 }
