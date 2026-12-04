@@ -1,8 +1,18 @@
-# Chysalis - Ripen: status (v0.5.0, 2026-11-27)
+# Chysalis - Ripen: status (v0.5.1, 2026-12-04)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.5.1 (grass grows)
+User request: grass has to grow on chiseled and shaped blocks (Chysalis 0.7.0 does that, also next to Ripen grass, which it
+reads through `registerBlockBits`) and look good from all sides together with vanilla blocks.
+- Grass and dirt `TerrainBlock`s tick randomly (other materials don't): grass terrain under a solid block turns into dirt
+  terrain (same corners and fluid); in light >= 9 it spreads like vanilla grass (3x5x3) onto vanilla dirt (-> grass block)
+  and dirt terrain (-> grass terrain). Dirt terrain turns green when vanilla or terrain grass is next to it, so vanilla
+  grass also spreads onto slopes. Natural grass sides (0.4.1) follow automatically (they read the block's material).
+- Chysalis 0.7.0 draws the side of grass bits with the texture's top row at each step's top edge, so carved grass shows its
+  green fringe on every step like Ripen's slopes.
 
 ## 0.5.0 (water, plants, caves, overhangs; tree groundwork)
 User test (20 screenshots): overhangs, weeds (short / tall grass, with Propagate) and dripstone blocking the shaping,
@@ -220,8 +230,8 @@ Ideas for the planned add-ons: trees "Burgeon" or "Tendril", structures "Graft" 
   mesh (`MaterialFaces`: copyFrom keeps sprite, tint, layer). Top projected from above, sides mapped so the
   texture's top row follows the sloped edge (grass fringe along the slope), culled against full neighbours.
 - **Collision:** 4x4 columns per block at the surface height of each column centre (steps <= 4/16).
-  Occlusion shape = collision shape (the block below's top face is culled). Not randomly ticking
-  (grass on slopes doesn't spread or die). `isPathfindable = false` like stairs (mobs walk on top).
+  Occlusion shape = collision shape (the block below's top face is culled). Grass and dirt terrain tick
+  randomly since 0.5.1 (grass spreads and dies like vanilla). `isPathfindable = false` like stairs (mobs walk on top).
 
 ## Verified
 - Core (`dev.chysalis.ripen.core`: Shape, Corners, Planner, Geometry): 20 unit tests pass locally
@@ -271,7 +281,7 @@ Client game test: screenshots of natural terrain at spawn (real world-gen hook) 
   up, nothing grows over a kept plant, cave floor step rounded) and client screenshots of a pond and a cave room
   (rounded floor steps, rough roof). Not verified: generation time with caves on in a real world, ocean beds at
   scale, lava lakes, Sodium's fluid rendering of fluid-logged blocks.
-- Ripened grass doesn't spread / turn to dirt; no snow layers form on slopes; no mob spawns on slopes
+- Ripened grass spreads and dies since 0.5.1; no snow layers form on slopes; no mob spawns on slopes
   (top face isn't sturdy). Bone meal on ripened grass does nothing.
 - Modded `extra_materials` have no blockstate file (missing-model warning; drawing still works) and no
   generated tags (add them with a data pack).
