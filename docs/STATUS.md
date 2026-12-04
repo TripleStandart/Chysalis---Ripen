@@ -1,8 +1,42 @@
-# Chysalis - Ripen: status (v0.5.1, 2026-12-04)
+# Chysalis - Ripen: status (v0.5.2, 2026-12-04)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.5.2 (lips, shores, floating plants, rough borders, round trunks)
+User test of 0.5.0 (marked screenshots): red = overhang lips still there, yellow = blocks not shaped (pond banks, cave
+mouth and cave pool edges), turquoise / purple = plants floating over slopes, green = too clean material seams;
+corals: do they grow; start the trees.
+- Lips (red): a surface that crosses a block boundary was drawn as two separate bilinear patches of clamped corners,
+  which leave a wedge-shaped gap (the upper block's underside showed as a thin shelf). The mesher now extends each
+  block's corners into the terrain block above / below (`TerrainMesher.ext`: 16 + upper corner, or lower corner - 16)
+  and draws the part of that one surface inside the block (triangles clipped to 0..16, sides split at 0 / 16),
+  no underside where the block continues the one below. Cache key = state id + extended corners.
+- Banks (yellow): the wall test at a corner where land meets water uses the water surface, the height uses one block
+  below the surface (`SurfacePlanner.plan(..., wet, ...)`), so low banks over deep water slope in instead of standing.
+- Caves: floors beside still pools round down into them, the cut part holds the pool's fluid; cave writes may come up
+  to one block below the surface pass (was three); roofs are only shaped under solid rock (a one-block roof is a
+  surface on its other side).
+- Floating plants (turquoise / purple): `PlantModel` draws plants, dripstone, corals, sea pickles, carpets, snow layers
+  and kelp moved down onto the shaped surface below their middle (stacks move together; hanging things move up to a
+  shaped roof). Client setting `plant_offsets` (on). If Propagate already moves a thing (its `ClientOffsets.forModel`),
+  Ripen leaves it.
+- Seams (green): client setting `edge_blend` = rough (default) / off. Tops of ground blocks next to another ground
+  material are drawn as 4x4 cells; cells near the edge take the neighbour's top at random (55 / 28 / 10 / 0 % by
+  distance), on both sides: a ragged, interlocking border. Vanilla full ground blocks (`EdgeBlend.Model`, only when
+  their top shows) and catalogue terrain (smooth styles; stepped styles keep straight edges). Blocks stay one
+  material. Connected textures: none built in; Better Blending (seam blending for terrain, Sodium) remains the
+  recommendation and can be combined.
+- Trees, stage 1: `TrunkBlock` (`ripen:trunk/<log>`, 9 vanilla logs, radius 3..8 bits, 6 states each), 12-sided bark
+  column with end grain caps (`TrunkMesher`); tags of the log (#logs, #<wood>_logs, axe, burn), loot of the log.
+  `TreePass` (in the chiseled pass, setting `trees` = round_trunks default / vanilla): single vertical trunks of natural
+  trees (leaves at the top, on ground, not 2x2, not guarded) taper from radius 7 (birch / cherry 6) to 5 (4); a block
+  with something attached beside it stays full width. Saplings / bone meal: mixin `TreeGrower#growTree` (require 0)
+  shapes the grown tree. Branches, joints, crowns, felling options: next stages of docs/PLAN_TREES.md.
+- Corals: vanilla corals don't grow (reefs only come from world generation), so they get the world-gen treatment:
+  planned with the round crown catalogue of the tree plan (toggle in the Ripen tab), not in this version.
+- Settings screens: world tab adds Under water / Caves / Trees; Mod Menu screen uses two columns.
 
 ## 0.5.1 (grass grows)
 User request: grass has to grow on chiseled and shaped blocks (Chysalis 0.7.0 does that, also next to Ripen grass, which it

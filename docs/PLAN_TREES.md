@@ -5,7 +5,8 @@ User request: trees with thinner, rounder, more detailed trunks with branches, l
 Later, toggles: mining the lowest log fells the tree, or an axe removes all chisels; felled trees can drop
 their chisels onto the ground as fallen bits.
 
-Status: groundwork only (0.5.0). The config keys exist and are documented, nothing reads them yet.
+Status: stage 1 in 0.5.2 — round tapering single trunks (`TrunkBlock`, `TreePass`, sapling mixin), setting
+`trees` = round_trunks / vanilla. `tree_felling` and `tree_fallen_bits` exist but nothing reads them yet.
 
 ## What is already in place (0.5.0)
 
@@ -88,8 +89,13 @@ bounding box of the new tree in the live level. Same for bonemeal and modded tre
   block's map colour (copied from the material).
 - Modded trees: logs and leaves are found by tag; a modded log type without a catalogue entry is left as it is.
 
+## Corals (added 2026-12-04)
+Vanilla corals don't grow, so they only need the world-generation side: reef features (coral blocks) become round
+lumps with the crown catalogue (section 2), coral fans / plants follow them with `PlantModel`. Toggle `round_corals` in
+the Ripen tab. Mining gives the vanilla coral block (loot copied).
+
 ## Order of work
-1. Trunk catalogue + mesh + `TreePass` for trunks only (no branches), oak and birch. Measure generation time.
+1. Trunk catalogue + mesh + `TreePass` for trunks only (no branches). Done in 0.5.2 (9 vanilla logs, radius only, no lean yet).
 2. Branches and joints.
 3. Crown catalogue (decide on decay states after counting memory).
 4. Growing trees (mixin).
