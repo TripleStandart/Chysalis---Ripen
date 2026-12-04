@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -221,9 +222,66 @@ public class TerrainBlock extends Block implements net.minecraft.world.level.blo
         return true;
     }
 
+    /** Grass and dirt terrain grow and lose grass like vanilla grass blocks (see {@link #randomTick}). */
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return false;
+        return material != null && !hanging() && (material == Blocks.GRASS_BLOCK || material == Blocks.DIRT);
+    }
+
+    /**
+     * Grass terrain under a solid block turns into dirt terrain; otherwise, in light, it spreads to dirt
+     * nearby (vanilla dirt -> grass block, dirt terrain -> grass terrain of the same shape). Dirt terrain turns
+     * green when grass (vanilla or terrain) is next to it, so vanilla grass spreads onto slopes too.
+     * Chysalis 0.7+ grows grass bits on chiseled dirt next to any of these by itself.
+     */
+    @Override
+    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                              net.minecraft.util.RandomSource random) {
+        boolean covered = covered(level, pos);
+        if (material == Blocks.GRASS_BLOCK) {
+            if (covered) {
+                swap(level, pos, state, Blocks.DIRT);
+                return;
+            }
+            if (level.getMaxLocalRawBrightness(pos.above()) < 9) return;
+            for (int i = 0; i < 4; i++) {
+                BlockPos p = pos.offset(random.nextInt(3) - 1, random.nextInt(5) - 3, random.nextInt(3) - 1);
+                BlockState t = level.getBlockState(p);
+                if (covered(level, p) || level.getMaxLocalRawBrightness(p.above()) < 4) continue;
+                if (t.is(Blocks.DIRT)) {
+                    level.setBlockAndUpdate(p, Blocks.GRASS_BLOCK.defaultBlockState());
+                } else if (t.getBlock() instanceof TerrainBlock tb && tb.material() == Blocks.DIRT && !tb.hanging()) {
+                    tb.swap(level, p, t, Blocks.GRASS_BLOCK);
+                }
+            }
+        } else if (material == Blocks.DIRT && !covered && level.getMaxLocalRawBrightness(pos.above()) >= 9) {
+            for (int i = 0; i < 4; i++) {
+                BlockPos p = pos.offset(random.nextInt(3) - 1, random.nextInt(5) - 1, random.nextInt(3) - 1);
+                BlockState t = level.getBlockState(p);
+                if (t.is(Blocks.GRASS_BLOCK) || t.getBlock() instanceof TerrainBlock tb && tb.material() == Blocks.GRASS_BLOCK) {
+                    swap(level, pos, state, Blocks.GRASS_BLOCK);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** A solid block (or one whose bottom face is sturdy) right above: grass can't live under it. */
+    private static boolean covered(net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        BlockState above = level.getBlockState(pos.above());
+        return above.isSolidRender() || above.isFaceSturdy(level, pos.above(), net.minecraft.core.Direction.DOWN)
+                && !above.is(net.minecraft.tags.BlockTags.SNOW) && above.getFluidState().isEmpty() && !above.isAir()
+                && above.getCollisionShape(level, pos.above()).max(net.minecraft.core.Direction.Axis.Y) >= 1;
+    }
+
+    /** The same corners (and fluid) in the terrain block of another material. */
+    void swap(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, Block to) {
+        TerrainBlock t = RipenBlocks.terrain(to);
+        if (t == null) return;
+        BlockState n = t.defaultBlockState().setValue(NW, state.getValue(NW)).setValue(NE, state.getValue(NE))
+                .setValue(SW, state.getValue(SW)).setValue(SE, state.getValue(SE));
+        if (state.hasProperty(FLUID) && n.hasProperty(FLUID)) n = n.setValue(FLUID, state.getValue(FLUID));
+        level.setBlock(pos, n, Block.UPDATE_ALL);
     }
 
     @Override
