@@ -5,8 +5,12 @@ User request: trees with thinner, rounder, more detailed trunks with branches, l
 Later, toggles: mining the lowest log fells the tree, or an axe removes all chisels; felled trees can drop
 their chisels onto the ground as fallen bits.
 
-Status: stage 1 in 0.5.2 — round tapering single trunks (`TrunkBlock`, `TreePass`, sapling mixin), setting
-`trees` = round_trunks / vanilla. `tree_felling` and `tree_fallen_bits` exist but nothing reads them yet.
+Status (0.5.3): the user preferred chiseled square wood over round trunks. Done: chiseled wood in place of every
+log (`WoodBlock`, tapering trunks, slim branches, twigs, bridges, styles per tree type + standard for mod trees),
+round crowns (`tree_leaves`), rounded leaf cells (`leaf_shapes`, chiselable via Chysalis 0.7.2), saplings. Wood and
+crowns are separate settings. Next: 2x2 trunks slimmer (cores offset towards the group's middle: needs an offset
+property), longer generated branches for big trees, felling options (`tree_felling`, `tree_fallen_bits`, not read
+yet), round corals. Sections 1-3 below are the original round-trunk / octant-crown design, superseded by this.
 
 ## What is already in place (0.5.0)
 

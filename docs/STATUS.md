@@ -1,8 +1,43 @@
-# Chysalis - Ripen: status (v0.5.2, 2026-12-04)
+# Chysalis - Ripen: status (v0.5.3, 2026-12-06)
 
 World-generation add-on. Repo: TripleStandart/Chysalis---Ripen (private; CI publishes a release for every new mod_version on main). Install on server and clients.
 Chysalis is optional ("recommends" >= 0.3.0, compile-only against `libs/chysalis-0.3.1.jar`, all calls in
 `compat/ChysalisCompat`); Propagate is optional (detected by mod id; Ripen adds `#ripen:ripened` to `#propagate:supports`).
+
+## 0.5.3 (chiseled trees, rounded leaves, snow holes)
+User feedback on 0.5.2: some snow faces didn't render (holes); round trunks aren't the wanted look: trees should be
+chiseled (a chisel keeps the shape, normal tools give full logs), work with tree feller mods (sneak + axe), also when
+grown from saplings; square-ish trunks, slimmer, tapering, very slim realistic branches; per-type styles and a standard
+for mod trees; leaves more rounded but chiseled, still behaving like leaves; wood and leaves switchable separately.
+- Holes: since 0.5.2 the drawn surface follows the slope across blocks (`TerrainMesher.ext`) and can be lower than
+  the stored corners, but neighbours still hid faces behind the stored shape. `TerrainBlock#getOcclusionShape` is now
+  empty (nothing hides a neighbour's face; a few more hidden faces drawn under slopes).
+- `WoodBlock` (`ripen:wood/<log>`, 11 vanilla logs / stems + every mod log "*_log" / "*_stem" pillar as it registers):
+  square core 2..16 bits (`width` 1..8) + arms to the connected sides (up / down as wide as the core, sideways at
+  most 4 bits), `added` = placed where there was no log (twig / bridge). 1 024 states per log. Loot, name, item and
+  map colour of the log, flammable like it; tags: vanilla wood by data, every wood by a mixin on
+  `TypedInstance#is(TagKey)` (optional; a mod log whose wood doesn't count as #logs is left alone, so mod leaves
+  never decay). Chysalis: `registerBlockBits` with its exact shape. `WoodMesher`: boxes with bark / end grain (arms
+  along x / z use the sideways log textures), frames where an arm meets a narrower neighbour.
+- `TreePass` (setting `trees` = chiseled / vanilla): every log of a natural tree (leaves near it or near its trunk's
+  top; fallen logs stay) becomes wood in place, so the layout, leaf decay distances and tree feller adjacency stay.
+  Trunks taper block by block from the ground; sideways logs and stems above a branch are slim; 2x2 trunks stay full
+  width; something hanging on the side (cocoa, vines, nests) keeps the block full width. Twigs (2 bits) from the upper
+  trunk and branches into the crown (replacing leaves), level or zig-zagging up. Logs touching only at an edge or corner
+  (acacia bends, fancy oak and cherry branches) get bridge pieces through air / leaves. Styles (bits, base -> top,
+  branch, twig chance / length / climbing / from height): oak and mod trees 10 -> 4, birch 6 -> 2, spruce 8 -> 2 with
+  level twigs from low down, jungle 10 -> 4, acacia 8 -> 4 level, dark / pale oak 12 -> 6 (2x2: full), cherry 8 -> 4,
+  mangrove 8 -> 4, fungi stems 8 -> 6 without twigs. Saplings / bone meal via the `TreeGrower` mixin.
+- Crowns (setting `tree_leaves` = round / vanilla, independent): lone corner leaves (<= 6 crown neighbours, <= 2 by a
+  face, not touching wood) go; air with >= 3 leaf faces and >= 14 crown neighbours becomes a leaf of the neighbours'
+  kind with decay distance = nearest + 1 (<= 6). Persistent leaves untouched.
+- Rounded leaves (`leaf_shapes` = round / vanilla, global): `LeafShape` (main, shared): quarter-block cells of a
+  trilinear field over the 3x3x3 neighbourhood (leaves and wood = 1), threshold 0.42 +- noise 0.07 per global cell:
+  crown corners and edges round off, the inside stays a plain block (vanilla model). `LeafModel` draws the cells (rows
+  merged); Chysalis 0.7.2 `BlockBits#mask(level, pos, state)` chisels them in that shape. Leaf blocks stay vanilla.
+- Verified on CI: 11 server game tests, client screenshots of a gallery of all 11 vanilla tree types. Not verified in
+  a real world: generation time in forests, mod trees (BOP), tree feller mods, chiseling with Chysalis 0.7.2.
+- The 0.5.2 round trunk block (`ripen:trunk/*`) stays registered for worlds that have it; nothing places it any more.
 
 ## 0.5.2 (lips, shores, floating plants, rough borders, round trunks)
 User test of 0.5.0 (marked screenshots): red = overhang lips still there, yellow = blocks not shaped (pond banks, cave
