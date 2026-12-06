@@ -119,10 +119,10 @@ public class RipenClientGameTest implements FabricClientGameTest {
                 s.runCommand("fill " + x + " 200 -20 " + x1 + " 200 20 minecraft:grass_block");
             }
             for (int i = 0; i < types.length; i++) {
-                int px = tx + 8 + i * 10;
-                s.runCommand("tp @p " + px + " 230 6");
+                int gx = tx + 8 + i * 10;
+                s.runCommand("tp @p " + gx + " 230 6");
                 context.waitTicks(10);
-                s.runCommand("place feature minecraft:" + types[i] + " " + px + " 201 6");
+                s.runCommand("place feature minecraft:" + types[i] + " " + gx + " 201 6");
             }
             for (int x = tx + 8; x < tx + len + 16; x += 32) {
                 s.runCommand("tp @p " + x + " 230 6");
@@ -135,9 +135,9 @@ public class RipenClientGameTest implements FabricClientGameTest {
             context.waitTicks(120);
             context.takeScreenshot("ripen_tree_gallery");
             for (int half = 0; half < 2; half++) {
-                int cx = tx + 8 + (half == 0 ? 2 : 7) * 10;
-                s.runCommand("fill " + (cx - 1) + " 202 -7 " + (cx + 1) + " 202 -5 minecraft:glass");
-                s.runCommand("tp @p " + (cx + 0.5) + " 203 " + (-5.5) + " 0 -5");
+                int hx = tx + 8 + (half == 0 ? 2 : 7) * 10;
+                s.runCommand("fill " + (hx - 1) + " 202 -7 " + (hx + 1) + " 202 -5 minecraft:glass");
+                s.runCommand("tp @p " + (hx + 0.5) + " 203 " + (-5.5) + " 0 -5");
                 context.waitTicks(80);
                 context.takeScreenshot("ripen_trees_" + (half == 0 ? "left" : "right"));
             }
