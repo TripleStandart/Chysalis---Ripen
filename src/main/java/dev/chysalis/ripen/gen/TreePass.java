@@ -120,7 +120,7 @@ public final class TreePass {
                 for (int y = hi; y >= lo; y--) {
                     BlockState s = src.get(x, y, z);
                     Block log = logOf(s);
-                    if (log == null || RipenBlocks.wood(log) == null || guarded(guards, x, y, z)) continue;
+                    if (log == null || RipenBlocks.wood(log) == null || !countsAsLog(log) || guarded(guards, x, y, z)) continue;
                     if (!natural(src, x, y, z, s, log)) continue;
                     boolean inside = x >= xa && x <= xb && z >= za && z <= zb;
                     Style st = style(log);
@@ -142,6 +142,19 @@ public final class TreePass {
     }
 
     // ---- wood -----------------------------------------------------------------------------------------
+
+    private static final Map<Block, Boolean> COUNTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The wood of this log is a #logs block for the game (always for vanilla; mod logs need the tag mixin). */
+    static boolean countsAsLog(Block log) {
+        return COUNTS.computeIfAbsent(log, l -> {
+            WoodBlock w = RipenBlocks.wood(l);
+            boolean ok = w != null && w.defaultBlockState().is(BlockTags.LOGS);
+            if (!ok) dev.chysalis.ripen.Ripen.LOG.info("Ripen: {} stays a plain log (its chiseled wood wouldn't count as a log)",
+                    BuiltInRegistries.BLOCK.getKey(l));
+            return ok;
+        });
+    }
 
     /** The log a block stands for: a log, or chiseled wood (not a twig: twigs stand for the leaves they replaced). */
     static Block logOf(BlockState s) {
