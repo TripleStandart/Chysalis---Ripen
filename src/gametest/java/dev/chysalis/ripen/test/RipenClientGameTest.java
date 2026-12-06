@@ -130,14 +130,14 @@ public class RipenClientGameTest implements FabricClientGameTest {
                 s.runCommand("execute at @p run ripen area 1");
             }
             int mid = tx + len / 2;
-            s.runCommand("fill " + (mid - 1) + " 205 -17 " + (mid + 1) + " 205 -15 minecraft:glass");
-            s.runCommand("tp @p " + (mid + 0.5) + " 206 " + (-15.5) + " 0 8");
+            s.runCommand("fill " + (mid - 1) + " 211 -57 " + (mid + 1) + " 211 -55 minecraft:glass");
+            s.runCommand("tp @p " + (mid + 0.5) + " 212 " + (-55.5) + " 0 6");
             context.waitTicks(120);
             context.takeScreenshot("ripen_tree_gallery");
             for (int half = 0; half < 2; half++) {
-                int hx = tx + 8 + (half == 0 ? 2 : 7) * 10;
-                s.runCommand("fill " + (hx - 1) + " 202 -7 " + (hx + 1) + " 202 -5 minecraft:glass");
-                s.runCommand("tp @p " + (hx + 0.5) + " 203 " + (-5.5) + " 0 -5");
+                int hx = tx + 8 + (half == 0 ? 2 : 8) * 10;
+                s.runCommand("fill " + (hx - 1) + " 204 -21 " + (hx + 1) + " 204 -19 minecraft:glass");
+                s.runCommand("tp @p " + (hx + 0.5) + " 205 " + (-19.5) + " 0 4");
                 context.waitTicks(80);
                 context.takeScreenshot("ripen_trees_" + (half == 0 ? "left" : "right"));
             }
