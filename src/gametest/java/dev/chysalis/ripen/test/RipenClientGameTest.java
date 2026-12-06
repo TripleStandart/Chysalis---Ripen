@@ -106,26 +106,50 @@ public class RipenClientGameTest implements FabricClientGameTest {
             context.waitTicks(100);
             context.takeScreenshot("ripen_cave");
 
-            // trees (0.5.1): round tapering trunks on a grass platform, a sand / stone border with rough edges
+            // tree gallery (0.5.3): one of each vanilla tree type, chiseled wood + round crowns + rounded leaves
             int tx = 160;
-            s.runCommand("tp @p " + (tx + 8) + " 215 8");
+            String[] types = {"oak", "fancy_oak", "birch", "spruce", "pine", "jungle_tree", "acacia", "dark_oak", "cherry", "pale_oak", "mangrove"};
+            int len = types.length * 10 + 10;
+            s.runCommand("tp @p " + (tx + 8) + " 230 8");
+            context.waitTicks(40);
+            for (int x = tx; x < tx + len; x += 16) {
+                int x1 = Math.min(tx + len, x + 15);
+                s.runCommand("fill " + x + " 196 -20 " + x1 + " 240 20 minecraft:air");
+                s.runCommand("fill " + x + " 197 -20 " + x1 + " 199 20 minecraft:dirt");
+                s.runCommand("fill " + x + " 200 -20 " + x1 + " 200 20 minecraft:grass_block");
+            }
+            for (int i = 0; i < types.length; i++) {
+                int px = tx + 8 + i * 10;
+                s.runCommand("tp @p " + px + " 230 6");
+                context.waitTicks(10);
+                s.runCommand("place feature minecraft:" + types[i] + " " + px + " 201 6");
+            }
+            for (int x = tx + 8; x < tx + len + 16; x += 32) {
+                s.runCommand("tp @p " + x + " 230 6");
+                context.waitTicks(30);
+                s.runCommand("execute at @p run ripen area 1");
+            }
+            int mid = tx + len / 2;
+            s.runCommand("fill " + (mid - 1) + " 205 -17 " + (mid + 1) + " 205 -15 minecraft:glass");
+            s.runCommand("tp @p " + (mid + 0.5) + " 206 " + (-15.5) + " 0 8");
+            context.waitTicks(120);
+            context.takeScreenshot("ripen_tree_gallery");
+            for (int half = 0; half < 2; half++) {
+                int cx = tx + 8 + (half == 0 ? 2 : 7) * 10;
+                s.runCommand("fill " + (cx - 1) + " 202 -7 " + (cx + 1) + " 202 -5 minecraft:glass");
+                s.runCommand("tp @p " + (cx + 0.5) + " 203 " + (-5.5) + " 0 -5");
+                context.waitTicks(80);
+                context.takeScreenshot("ripen_trees_" + (half == 0 ? "left" : "right"));
+            }
+            // close look at a crown and a trunk
+            s.runCommand("fill " + (tx + 6) + " 204 1 " + (tx + 8) + " 204 3 minecraft:glass");
+            s.runCommand("tp @p " + (tx + 7.5) + " 205 2.5 0 15");
             context.waitTicks(60);
-            s.runCommand("fill " + tx + " 196 0 " + (tx + 16) + " 225 16 minecraft:air");
-            s.runCommand("fill " + tx + " 197 0 " + (tx + 16) + " 199 16 minecraft:dirt");
-            s.runCommand("fill " + tx + " 200 0 " + (tx + 16) + " 200 16 minecraft:grass_block");
-            s.runCommand("fill " + tx + " 200 12 " + (tx + 16) + " 200 16 minecraft:sand");
-            s.runCommand("fill " + (tx + 8) + " 200 12 " + (tx + 16) + " 200 16 minecraft:stone");
-            s.runCommand("fill " + (tx + 10) + " 201 13 " + (tx + 14) + " 201 16 minecraft:stone");
-            s.runCommand("place feature minecraft:oak " + (tx + 5) + " 201 5");
-            s.runCommand("place feature minecraft:birch " + (tx + 11) + " 201 6");
-            s.runCommand("execute at @p run ripen area 1");
-            s.runCommand("fill " + (tx + 7) + " 201 -8 " + (tx + 9) + " 201 -6 minecraft:glass"); // stand here (no flying)
-            s.runCommand("tp @p " + (tx + 8.5) + " 202 " + (-6.5) + " 0 5");
-            context.waitTicks(100);
-            context.takeScreenshot("ripen_trees");
-            s.runCommand("tp @p " + (tx + 8.5) + " 206 " + 9.5 + " 0 50");
+            context.takeScreenshot("ripen_tree_close");
+            s.runCommand("fill " + (tx + 30) + " 205 0 " + (tx + 34) + " 205 2 minecraft:glass");
+            s.runCommand("tp @p " + (tx + 32.5) + " 206 1.5 0 30");
             context.waitTicks(60);
-            context.takeScreenshot("ripen_rough_edges");
+            context.takeScreenshot("ripen_tree_spruce_close");
         }
     }
 }

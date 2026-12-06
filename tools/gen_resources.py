@@ -16,6 +16,10 @@ CEILING = ['stone', 'deepslate', 'andesite', 'diorite', 'granite', 'tuff', 'calc
 TRUNK_LOGS = ['oak_log', 'spruce_log', 'birch_log', 'jungle_log', 'acacia_log', 'dark_oak_log', 'mangrove_log',
               'cherry_log', 'pale_oak_log']
 
+# logs with a chiseled wood block; keep in step with RipenBlocks.WOOD_LOGS
+WOOD_LOGS = ['oak_log', 'spruce_log', 'birch_log', 'jungle_log', 'acacia_log', 'dark_oak_log', 'mangrove_log',
+             'cherry_log', 'pale_oak_log', 'crimson_stem', 'warped_stem']
+
 TERRACOTTA = ['terracotta'] + [c + '_terracotta' for c in (
     'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black').split()]
 
@@ -83,6 +87,22 @@ def main():
         full = os.path.join(ROOT, path)
         old = json.load(open(full))['values'] if os.path.exists(full) else []
         write(path, {'replace': False, 'values': old + [opt(i) for i in ids if opt(i) not in old]})
+    # chiseled tree wood (Ripen 0.5.3); mod logs get their log's tags at run time (mixin), vanilla ones here too
+    wood_tags = {}
+    for log in WOOD_LOGS:
+        write(f'assets/ripen/blockstates/wood/{log}.json', {'variants': {'': {'model': f'minecraft:block/{log}'}}})
+        wood = log.rsplit('_', 1)[0]
+        tags = ['logs', 'mineable/axe', f'{wood}_logs' if log.endswith('_log') else f'{wood}_stems']
+        if log.endswith('_log'):
+            tags += ['logs_that_burn', 'overworld_natural_logs']
+        for t in tags:
+            wood_tags.setdefault(t, []).append('ripen:wood/' + log)
+    for t, ids in sorted(wood_tags.items()):
+        path = f'data/minecraft/tags/block/{t}.json'
+        full = os.path.join(ROOT, path)
+        old = json.load(open(full))['values'] if os.path.exists(full) else []
+        write(path, {'replace': False, 'values': old + [opt(i) for i in ids if opt(i) not in old]})
+    write('data/ripen/tags/block/wood.json', {'replace': False, 'values': [opt('ripen:wood/' + l) for l in WOOD_LOGS]})
     write('data/ripen/tags/block/trunk.json', {'replace': False, 'values': [opt('ripen:trunk/' + l) for l in TRUNK_LOGS]})
     write('data/ripen/tags/block/ceiling.json', {'replace': False, 'values': [opt('ripen:ceiling/' + m) for m in CEILING]})
 
@@ -161,9 +181,13 @@ def main():
         'ripen.setting.edge_blend': 'Material borders: %s',
         'ripen.setting.edge_blend.tip': 'Rough: where two ground materials meet (stone and sand, grass and gravel), the border is drawn as a ragged line of quarter-block cells of both. Off: straight block edges. Only the look changes; every block still drops as one material.',
         'ripen.value.rough': 'Rough',
-        'ripen.setting.trees': 'Trees: %s',
-        'ripen.setting.trees.tip': 'Round trunks: single trunks of natural trees become round and taper towards the crown (also for trees grown from saplings). Mining gives normal logs. Vanilla: trees stay as they generate.',
-        'ripen.value.round_trunks': 'Round trunks', 'ripen.value.vanilla': 'Vanilla',
+        'ripen.setting.trees': 'Tree wood: %s',
+        'ripen.setting.trees.tip': 'Chiseled: the logs of natural trees become slim chiseled wood: square trunks that get thinner towards the top, slim branches and twigs into the crown (also for trees grown from saplings and for mod trees). Mining gives normal logs; a chisel keeps the shape. Vanilla: logs stay as they are.',
+        'ripen.value.chiseled': 'Chiseled', 'ripen.value.vanilla': 'Vanilla', 'ripen.value.round': 'Round',
+        'ripen.setting.tree_leaves': 'Tree crowns: %s',
+        'ripen.setting.tree_leaves.tip': 'Round: crowns of natural trees are rounded off (lone corner leaves go, dents fill in). Works with or without chiseled wood. Vanilla: leaves stay as generated.',
+        'ripen.setting.leaf_shapes': 'Leaf look: %s',
+        'ripen.setting.leaf_shapes.tip': 'Round: leaves at the edge of a crown are drawn as rounded quarter-block cells, and a chisel keeps that shape. They stay normal leaves (decay, drops, shears, tree fellers). Vanilla: plain cubes.',
         'ripen.setting.underwater': 'Under water: %s',
         'ripen.setting.underwater.tip': 'On: sea, lake and river beds and their shores are shaped too; shaped blocks below the water line hold water (lava lakes likewise).',
         'ripen.setting.caves': 'Caves: %s',
@@ -203,9 +227,13 @@ def main():
         'ripen.setting.edge_blend': 'Materialgrenzen: %s',
         'ripen.setting.edge_blend.tip': 'Rau: Wo zwei Bodenmaterialien aufeinandertreffen (Stein und Sand, Gras und Kies), wird die Grenze als unregelm\u00e4\u00dfige Linie aus Viertelblock-Zellen beider gezeichnet. Aus: gerade Blockkanten. Nur die Optik \u00e4ndert sich; jeder Block bleibt ein Material.',
         'ripen.value.rough': 'Rau',
-        'ripen.setting.trees': 'B\u00e4ume: %s',
-        'ripen.setting.trees.tip': 'Runde St\u00e4mme: einzelne St\u00e4mme nat\u00fcrlicher B\u00e4ume werden rund und nach oben d\u00fcnner (auch bei B\u00e4umen aus Setzlingen). Abbauen gibt normale St\u00e4mme. Vanilla: B\u00e4ume bleiben, wie sie generiert werden.',
-        'ripen.value.round_trunks': 'Runde St\u00e4mme', 'ripen.value.vanilla': 'Vanilla',
+        'ripen.setting.trees': 'Baumholz: %s',
+        'ripen.setting.trees.tip': 'Gemei\u00dfelt: Die St\u00e4mme nat\u00fcrlicher B\u00e4ume werden zu schlankem gemei\u00dfeltem Holz: eckige St\u00e4mme, die nach oben d\u00fcnner werden, schlanke \u00c4ste und Zweige in die Krone (auch bei B\u00e4umen aus Setzlingen und Mod-B\u00e4umen). Abbauen gibt normale St\u00e4mme, ein Mei\u00dfel beh\u00e4lt die Form. Vanilla: St\u00e4mme bleiben, wie sie sind.',
+        'ripen.value.chiseled': 'Gemei\u00dfelt', 'ripen.value.vanilla': 'Vanilla', 'ripen.value.round': 'Rund',
+        'ripen.setting.tree_leaves': 'Baumkronen: %s',
+        'ripen.setting.tree_leaves.tip': 'Rund: Kronen nat\u00fcrlicher B\u00e4ume werden abgerundet (einzelne Eckbl\u00e4tter verschwinden, L\u00fccken f\u00fcllen sich). Geht mit und ohne gemei\u00dfeltes Holz. Vanilla: Laub bleibt wie generiert.',
+        'ripen.setting.leaf_shapes': 'Laub-Look: %s',
+        'ripen.setting.leaf_shapes.tip': 'Rund: Laub am Rand einer Krone wird als abgerundete Viertelblock-Zellen gezeichnet, ein Mei\u00dfel beh\u00e4lt diese Form. Es bleibt normales Laub (Verfall, Drops, Schere, Baumf\u00e4ller). Vanilla: einfache W\u00fcrfel.',
         'ripen.setting.underwater': 'Unter Wasser: %s',
         'ripen.setting.underwater.tip': 'An: Meeres-, See- und Flussgr\u00fcnde und ihre Ufer werden ebenfalls geformt; geformte Bl\u00f6cke unter der Wasserlinie halten Wasser (Lavaseen ebenso).',
         'ripen.setting.caves': 'H\u00f6hlen: %s',

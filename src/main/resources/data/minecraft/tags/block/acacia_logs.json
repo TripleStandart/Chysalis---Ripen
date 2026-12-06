@@ -4,6 +4,10 @@
     {
       "id": "ripen:trunk/acacia_log",
       "required": false
+    },
+    {
+      "id": "ripen:wood/acacia_log",
+      "required": false
     }
   ]
 }

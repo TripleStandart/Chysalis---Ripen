@@ -4,6 +4,10 @@
     {
       "id": "ripen:trunk/cherry_log",
       "required": false
+    },
+    {
+      "id": "ripen:wood/cherry_log",
+      "required": false
     }
   ]
 }

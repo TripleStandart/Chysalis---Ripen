@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:wood/warped_stem",
+      "required": false
+    }
+  ]
+}

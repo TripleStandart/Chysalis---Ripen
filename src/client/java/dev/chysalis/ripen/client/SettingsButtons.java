@@ -71,8 +71,10 @@ final class SettingsButtons {
                     cfg.caves = v;
                     cfg.cave_roofs = v;
                 }, changed));
-        out.add(cycle("trees", List.of(new Choice<>("round_trunks", "round_trunks"), new Choice<>("vanilla", "vanilla")),
-                () -> cfg.trees, v -> cfg.trees = v, changed));
+        out.add(cycle("trees", List.of(new Choice<>("chiseled", "chiseled"), new Choice<>("vanilla", "vanilla")),
+                () -> "round_trunks".equals(cfg.trees) ? "chiseled" : cfg.trees, v -> cfg.trees = v, changed));
+        out.add(cycle("tree_leaves", List.of(new Choice<>("round", "round"), new Choice<>("vanilla", "vanilla")),
+                () -> cfg.tree_leaves, v -> cfg.tree_leaves = v, changed));
         out.add(cycle("structures", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
                 () -> cfg.protect_structures, v -> cfg.protect_structures = v, changed));
         out.add(cycle("dimensions", List.of(new Choice<>(true, "overworld"), new Choice<>(false, "all")),
@@ -97,6 +99,11 @@ final class SettingsButtons {
                 cycle("plant_offsets", List.of(new Choice<>(true, "on"), new Choice<>(false, "off")),
                         () -> cfg.plant_offsets, v -> {
                             cfg.plant_offsets = v;
+                            redraw();
+                        }, changed),
+                cycle("leaf_shapes", List.of(new Choice<>("round", "round"), new Choice<>("vanilla", "vanilla")),
+                        () -> cfg.leaf_shapes, v -> {
+                            cfg.leaf_shapes = v;
                             redraw();
                         }, changed),
                 cycle("edge_blend", List.of(new Choice<>("rough", "rough"), new Choice<>("off", "off")),

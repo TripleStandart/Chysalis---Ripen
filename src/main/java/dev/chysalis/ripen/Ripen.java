@@ -27,6 +27,8 @@ public final class Ripen implements ModInitializer {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
+    private static boolean treeBitsDone;
+
     @Override
     public void onInitialize() {
         RipenConfig.load();
@@ -37,8 +39,13 @@ public final class Ripen implements ModInitializer {
         dev.chysalis.ripen.compat.Recipes.init();
         dev.chysalis.ripen.compat.ChysalisCompat.registerTerrainBits(dev.chysalis.ripen.block.RipenBlocks.allTerrain());
         dev.chysalis.ripen.gen.NaturalDrops.init();
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server ->
-                RipenConfig.loadWorld(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("ripen.json")));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            RipenConfig.loadWorld(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("ripen.json"));
+            if (!treeBitsDone) {
+                treeBitsDone = true; // all mods' blocks exist now
+                dev.chysalis.ripen.compat.ChysalisCompat.registerTreeBits("round".equals(RipenConfig.defaults().leaf_shapes));
+            }
+        });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             RipenConfig.unloadWorld();
             dev.chysalis.ripen.gen.ChiselPass.clear();

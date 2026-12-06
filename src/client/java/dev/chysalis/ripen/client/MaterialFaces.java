@@ -31,6 +31,7 @@ final class MaterialFaces {
         Mesh m = CACHE.get(material);
         if (m != null) return m;
         BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(material);
+        if (model instanceof LeafModel l) model = l.inner(); // the plain leaf faces (no recursion into the rounded shape)
         if (model instanceof EdgeBlend.Model b) model = b.inner(); // the plain faces, not the blended top
         if (model instanceof GrassModel g) model = g.inner(); // the vanilla faces, not the natural sides
         MutableMesh mesh = Renderer.get().mutableMesh();

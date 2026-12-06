@@ -214,7 +214,9 @@ public class TerrainBlock extends Block implements net.minecraft.world.level.blo
 
     @Override
     protected VoxelShape getOcclusionShape(BlockState state) {
-        return shape(state);
+        // Nothing hides a neighbour's face: the drawn surface follows the slope across blocks (TerrainMesher.ext) and
+        // can be lower than the stored corners, so faces hidden by the stored shape showed as holes (0.5.2 snow).
+        return Shapes.empty();
     }
 
     @Override

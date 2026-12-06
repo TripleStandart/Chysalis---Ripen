@@ -46,6 +46,10 @@ public final class RipenBlocks {
     private static final Map<Block, TerrainBlock> TERRAIN = new ConcurrentHashMap<>();
     private static final Map<Block, CeilingBlock> CEILING = new ConcurrentHashMap<>();
     private static final Map<Block, TrunkBlock> TRUNK = new ConcurrentHashMap<>();
+    private static final Map<Block, WoodBlock> WOOD = new ConcurrentHashMap<>();
+    /** Vanilla logs / stems with a chiseled wood block; mod logs get one as they register (see {@link #moddedLog}). */
+    public static final List<String> WOOD_LOGS = List.of("oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log",
+            "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log", "crimson_stem", "warped_stem");
     /** Vanilla logs with a round trunk block (single trunks of natural trees). Keep in step with tools/gen_resources.py. */
     public static final List<String> TRUNK_LOGS = List.of("oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log",
             "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log");
@@ -81,6 +85,18 @@ public final class RipenBlocks {
                 TRUNK.put(log, Registry.register(BuiltInRegistries.BLOCK, key, new TrunkBlock(log, props)));
             });
         }
+        for (String path : WOOD_LOGS) {
+            Identifier id = Identifier.withDefaultNamespace(path);
+            BuiltInRegistries.BLOCK.getOptional(id).ifPresent(log -> registerWood(id, log));
+        }
+        // mod trees (Biomes O' Plenty and others): their logs get a chiseled wood block too, as they register
+        for (Block b : java.util.List.copyOf(java.util.stream.StreamSupport.stream(BuiltInRegistries.BLOCK.spliterator(), false).toList())) {
+            Identifier id = BuiltInRegistries.BLOCK.getKey(b);
+            if (moddedLog(id, b)) registerWood(id, b);
+        }
+        RegistryEntryAddedCallback.event(BuiltInRegistries.BLOCK).register((rawId, id, block) -> {
+            if (moddedLog(id, block)) registerWood(id, block);
+        });
         for (String s : cfg.extra_materials) {
             Identifier id = Identifier.tryParse(s);
             if (id == null || id.getNamespace().equals(Ripen.MOD_ID)) continue;
@@ -94,6 +110,46 @@ public final class RipenBlocks {
                 if (WANTED_MODDED.remove(id)) register(id, block);
             });
         }
+    }
+
+    /** A mod's tree log: "..._log" / "..._stem", a pillar block, not stripped. */
+    static boolean moddedLog(Identifier id, Block b) {
+        if (id.getNamespace().equals("minecraft") || id.getNamespace().equals(Ripen.MOD_ID)) return false;
+        String p = id.getPath();
+        if (!(p.endsWith("_log") || p.endsWith("_stem")) || p.contains("stripped")) return false;
+        try {
+            BlockState d = b.defaultBlockState();
+            return d.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS) && !d.hasBlockEntity();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void registerWood(Identifier logId, Block log) {
+        if (WOOD.containsKey(log)) return;
+        try {
+            String path = logId.getNamespace().equals("minecraft") ? logId.getPath() : logId.getNamespace() + "/" + logId.getPath();
+            ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Ripen.id("wood/" + path));
+            BlockBehaviour.Properties props = BlockBehaviour.Properties.ofFullCopy(log).setId(key)
+                    .overrideLootTable(log.getLootTable()).overrideDescription(log.getDescriptionId()).noOcclusion()
+                    .mapColor(log.defaultBlockState().getMapColor(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO));
+            WoodBlock w = Registry.register(BuiltInRegistries.BLOCK, key, new WoodBlock(log, props));
+            WOOD.put(log, w);
+            String p = logId.getPath();
+            if (!p.contains("crimson") && !p.contains("warped") && !p.contains("nether"))
+                net.fabricmc.fabric.api.registry.FlammableBlockRegistry.getDefaultInstance().add(w, 5, 5);
+        } catch (Throwable t) {
+            Ripen.LOG.warn("Ripen: no chiseled wood for {}: {}", logId, t.toString());
+        }
+    }
+
+    /** The chiseled wood block of a log, or null. */
+    public static WoodBlock wood(Block log) {
+        return WOOD.get(log);
+    }
+
+    public static Collection<WoodBlock> allWood() {
+        return Collections.unmodifiableCollection(WOOD.values());
     }
 
     private static void register(Identifier materialId, Block material) {

@@ -4,6 +4,10 @@
     {
       "id": "ripen:trunk/jungle_log",
       "required": false
+    },
+    {
+      "id": "ripen:wood/jungle_log",
+      "required": false
     }
   ]
 }

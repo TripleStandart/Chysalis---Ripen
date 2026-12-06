@@ -1,0 +1,49 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:wood/oak_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/spruce_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/birch_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/jungle_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/acacia_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/dark_oak_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/mangrove_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/cherry_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/pale_oak_log",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/crimson_stem",
+      "required": false
+    },
+    {
+      "id": "ripen:wood/warped_stem",
+      "required": false
+    }
+  ]
+}

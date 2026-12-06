@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ripen:wood/crimson_stem",
+      "required": false
+    }
+  ]
+}

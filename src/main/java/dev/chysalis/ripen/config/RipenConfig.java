@@ -88,6 +88,11 @@ public final class RipenConfig {
      */
     public String edge_blend = "rough";
     /**
+     * Global: "round" draws leaves as rounded crowns of quarter-block cells (and Chysalis tools chisel them in that
+     * shape); "vanilla": plain cubes. Leaves stay vanilla blocks either way (decay, drops, tree fellers).
+     */
+    public String leaf_shapes = "round";
+    /**
      * Gameplay (global): mining a chiseled block that world generation placed and nobody has edited gives
      * its material's normal drop (stone gives cobblestone, a full block) instead of a chiseled block.
      * Player-made chiseled blocks and structure blocks are never affected.
@@ -125,11 +130,16 @@ public final class RipenConfig {
     /** Extra unevenness of cave roofs in bits (0..8). */
     public int cave_roughness = 4;
     /**
-     * Trees (see docs/PLAN_TREES.md): "vanilla" keeps trees as they generate; "round_trunks" (default) gives single
-     * trunks of natural trees round, tapering trunk blocks (also for trees grown from saplings). Branches and round
-     * leaf crowns come later.
+     * Tree wood (docs/PLAN_TREES.md): "chiseled" (default) turns the logs of natural trees into slim chiseled wood
+     * (square trunks tapering upwards, slim branches, twigs into the crown), also for trees grown from saplings;
+     * "vanilla" keeps the logs. ("round_trunks" of 0.5.2 counts as chiseled.)
      */
-    public String trees = "round_trunks";
+    public String trees = "chiseled";
+    /**
+     * Tree crowns, independent of {@link #trees}: "round" (default) rounds the leaf crowns of natural trees off
+     * (lone corner leaves go, dents fill in); "vanilla" keeps the leaves as generated.
+     */
+    public String tree_leaves = "round";
     /**
      * Planned (no effect yet): how detailed trees come down. "whole_blocks" (mining a tree block gives the full
      * block), "fell" (mining the lowest log fells the whole tree), "axe_strips" (an axe removes all chisels).
@@ -187,6 +197,7 @@ public final class RipenConfig {
         c.grass_sides = current.grass_sides;
         c.plant_offsets = current.plant_offsets;
         c.edge_blend = current.edge_blend;
+        c.leaf_shapes = current.leaf_shapes;
         c.extra_materials = current.extra_materials;
         if (created) c.saveTo(file);
         world = c;
@@ -275,7 +286,9 @@ public final class RipenConfig {
         structure_margin = Math.max(0, Math.min(8, structure_margin));
         scan_depth = Math.max(4, Math.min(128, scan_depth));
         cave_roughness = Math.max(0, Math.min(8, cave_roughness));
-        if (trees == null) trees = "round_trunks";
+        if (trees == null || "round_trunks".equals(trees)) trees = "chiseled";
+        if (tree_leaves == null) tree_leaves = "round";
+        if (leaf_shapes == null) leaf_shapes = "round";
         if (edge_blend == null) edge_blend = "rough";
         if (tree_felling == null) tree_felling = "whole_blocks";
     }

@@ -253,7 +253,7 @@ public final class ChiselPass {
             if (changed && sc.clearAbove) clearAbove.add(new BlockPos(x, ground + 1, z));
         }
         writes.addAll(plants); // moved plants last, on top of the grown blocks
-        if (TreePass.enabled(cfg)) TreePass.plan(src, cp, guards, writes);
+        if (TreePass.enabled(cfg)) TreePass.plan(src, cp, guards, cfg, writes);
         if (cfg.caves && TerrainWriter.shapes(cfg)) CavePass.plan(src, cp, own, surfaceLow, guards, cfg, seed, writes);
         return new Result(writes, clearAbove, ownTops);
     }

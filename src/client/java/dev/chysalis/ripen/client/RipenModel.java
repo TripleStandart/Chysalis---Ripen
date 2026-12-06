@@ -39,6 +39,8 @@ public final class RipenModel extends WrapperBlockStateModel {
                         if (st.getBlock() instanceof RipenedBlock || st.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock)
                             return new RipenModel(model);
                         if (st.getBlock() instanceof dev.chysalis.ripen.block.TrunkBlock) return new RipenModel(model);
+                        if (st.getBlock() instanceof dev.chysalis.ripen.block.WoodBlock) return new RipenModel(model);
+                        if (st.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) return new LeafModel(model);
                         BlockStateModel m = model;
                         if (st.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
                                 && !st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY))
@@ -59,6 +61,7 @@ public final class RipenModel extends WrapperBlockStateModel {
         try {
             if (state.getBlock() instanceof dev.chysalis.ripen.block.TerrainBlock) TerrainMesher.emit(emitter, view, pos, state, cullTest);
             else if (state.getBlock() instanceof dev.chysalis.ripen.block.TrunkBlock) TrunkMesher.emit(emitter, view, pos, state, cullTest);
+            else if (state.getBlock() instanceof dev.chysalis.ripen.block.WoodBlock) WoodMesher.emit(emitter, view, pos, state, cullTest);
             else RipenMesher.emit(emitter, view, pos, state, cullTest);
         } catch (Throwable t) {
             if (!warned) {

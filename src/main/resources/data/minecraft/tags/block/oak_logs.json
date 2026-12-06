@@ -4,6 +4,10 @@
     {
       "id": "ripen:trunk/oak_log",
       "required": false
+    },
+    {
+      "id": "ripen:wood/oak_log",
+      "required": false
     }
   ]
 }
